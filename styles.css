@@ -695,6 +695,8 @@ input:focus, select:focus {
   height: 100%;
   display: block;
   user-select: none;
+  transform-origin: center center;
+  will-change: transform;
 }
 
 .board-prompt {
@@ -1246,8 +1248,7 @@ input:focus, select:focus {
 }
 
 .res-card.empty {
-  opacity: 0.45;
-  filter: grayscale(0.45);
+  opacity: 0.42;
 }
 
 .res-card-icon {

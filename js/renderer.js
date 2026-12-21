@@ -34,43 +34,34 @@ export function computeBoardBounds(board) {
 export function renderBoard(svg, state, uiCtx) {
   svg.innerHTML = '';
   const bounds = computeBoardBounds(state.board);
-  const { zoom = 1, panX = 0, panY = 0 } = uiCtx.viewTransform || {};
+  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 780;
+  const useHeavyFilters = !isMobile;
 
+  // En móvil usamos colores sólidos y omitimos filtros SVG para evitar rasterización CPU
   const defs = el('defs', {}, svg);
-  const filter = el('filter', { id: 'shadow', x: '-25%', y: '-25%', width: '150%', height: '150%' }, defs);
-  el('feDropShadow', { dx: 0, dy: 2.4, stdDeviation: 2.6, 'flood-color': '#000', 'flood-opacity': 0.5 }, filter);
+  if (useHeavyFilters) {
+    const filter = el('filter', { id: 'shadow', x: '-25%', y: '-25%', width: '150%', height: '150%' }, defs);
+    el('feDropShadow', { dx: 0, dy: 2.4, stdDeviation: 2.6, 'flood-color': '#000', 'flood-opacity': 0.5 }, filter);
 
-  const glowFilter = el('filter', {
-    id: 'glow',
-    filterUnits: 'userSpaceOnUse',
-    x: bounds.x - 40, y: bounds.y - 40, width: bounds.w + 80, height: bounds.h + 80,
-  }, defs);
-  el('feDropShadow', { dx: 0, dy: 0, stdDeviation: 3.5, 'flood-color': '#facc15', 'flood-opacity': 0.85 }, glowFilter);
-
-  // Gradientes pintados para cada terreno (aspecto más rico estilo juego de mesa premium)
-  const TERRAIN_GRADS = {
-    forest:    ['#3d8c65', '#1d4f38'],
-    hills:     ['#d06a45', '#8f3a1f'],
-    pasture:   ['#9ed639', '#5a8f14'],
-    fields:    ['#f7cb39', '#c2880e'],
-    mountains: ['#899bb0', '#425163'],
-    desert:    ['#e8cb92', '#b88f4c'],
-    gold:      ['#ffe066', '#c27803'],
-    ocean:     ['#24739e', '#0d3f5e'],
-    fog:       ['#4b5c70', '#243040'],
-  };
-  for (const [key, [c1, c2]] of Object.entries(TERRAIN_GRADS)) {
-    const grad = el('radialGradient', { id: `grad-${key}`, cx: '35%', cy: '30%', r: '80%' }, defs);
-    el('stop', { offset: '0%', 'stop-color': c1 }, grad);
-    el('stop', { offset: '100%', 'stop-color': c2 }, grad);
+    const TERRAIN_GRADS = {
+      forest:    ['#3d8c65', '#1d4f38'],
+      hills:     ['#d06a45', '#8f3a1f'],
+      pasture:   ['#9ed639', '#5a8f14'],
+      fields:    ['#f7cb39', '#c2880e'],
+      mountains: ['#899bb0', '#425163'],
+      desert:    ['#e8cb92', '#b88f4c'],
+      gold:      ['#ffe066', '#c27803'],
+      ocean:     ['#24739e', '#0d3f5e'],
+      fog:       ['#4b5c70', '#243040'],
+    };
+    for (const [key, [c1, c2]] of Object.entries(TERRAIN_GRADS)) {
+      const grad = el('radialGradient', { id: `grad-${key}`, cx: '35%', cy: '30%', r: '80%' }, defs);
+      el('stop', { offset: '0%', 'stop-color': c1 }, grad);
+      el('stop', { offset: '100%', 'stop-color': c2 }, grad);
+    }
   }
 
-  const useHeavyFilters = typeof window === 'undefined' ? true : window.innerWidth > 780;
-
-  const root = el('g', {
-    id: 'board-root',
-    transform: `translate(${panX}, ${panY}) scale(${zoom})`,
-  }, svg);
+  const root = el('g', { id: 'board-root' }, svg);
 
   svg.setAttribute('viewBox', `${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`);
 
@@ -93,15 +84,15 @@ export function renderBoard(svg, state, uiCtx) {
     const isClickable = validHexSet.has(h.id);
     const poly = el('polygon', {
       points: pts.join(' '),
-      fill: `url(#grad-${h.terrain})`,
-      stroke: isClickable ? '#facc15' : (h.terrain === 'ocean' ? 'rgba(186,230,253,0.16)' : '#f5e1b8'),
-      'stroke-width': isClickable ? 3.8 : (h.terrain === 'ocean' ? 1 : 2.1),
+      fill: useHeavyFilters ? `url(#grad-${h.terrain})` : t.fill,
+      stroke: isClickable ? '#facc15' : (h.terrain === 'ocean' ? 'rgba(186,230,253,0.14)' : '#f5e1b8'),
+      'stroke-width': isClickable ? 3.8 : (h.terrain === 'ocean' ? 0.9 : 2),
       'stroke-linejoin': 'round',
       class: `hex-poly${isClickable ? ' hex-clickable' : ''}`,
     }, hexLayer);
 
-    // Bisel interior sutil en hexágonos de tierra para sensación de ficha de madera
-    if (isLandTerrain(h.terrain)) {
+    // Bisel interior solo en escritorio (en móvil ahorra ~35% de nodos SVG)
+    if (useHeavyFilters && isLandTerrain(h.terrain)) {
       const innerPts = [];
       for (let i = 0; i < 6; i++) {
         const c = hexCorner(h.x, h.y, i, HEX_SIZE - 4.2);
@@ -120,24 +111,26 @@ export function renderBoard(svg, state, uiCtx) {
       poly.addEventListener('click', () => uiCtx.onHexClick?.(h.id));
     }
 
-    // Decoración central
+    // Decoración central (olas omitidas en móvil para reducir ~100 paths)
     if (h.terrain === 'ocean') {
-      el('path', {
-        d: `M${h.x - 12},${h.y - 2} Q${h.x - 6},${h.y - 7} ${h.x},${h.y - 2} T${h.x + 12},${h.y - 2}`,
-        fill: 'none',
-        stroke: 'rgba(224,242,254,0.16)',
-        'stroke-width': 1.6,
-        'stroke-linecap': 'round',
-        'pointer-events': 'none',
-      }, hexLayer);
-      el('path', {
-        d: `M${h.x - 9},${h.y + 8} Q${h.x - 4},${h.y + 4} ${h.x},${h.y + 8} T${h.x + 9},${h.y + 8}`,
-        fill: 'none',
-        stroke: 'rgba(224,242,254,0.11)',
-        'stroke-width': 1.4,
-        'stroke-linecap': 'round',
-        'pointer-events': 'none',
-      }, hexLayer);
+      if (useHeavyFilters) {
+        el('path', {
+          d: `M${h.x - 12},${h.y - 2} Q${h.x - 6},${h.y - 7} ${h.x},${h.y - 2} T${h.x + 12},${h.y - 2}`,
+          fill: 'none',
+          stroke: 'rgba(224,242,254,0.16)',
+          'stroke-width': 1.6,
+          'stroke-linecap': 'round',
+          'pointer-events': 'none',
+        }, hexLayer);
+        el('path', {
+          d: `M${h.x - 9},${h.y + 8} Q${h.x - 4},${h.y + 4} ${h.x},${h.y + 8} T${h.x + 9},${h.y + 8}`,
+          fill: 'none',
+          stroke: 'rgba(224,242,254,0.11)',
+          'stroke-width': 1.4,
+          'stroke-linecap': 'round',
+          'pointer-events': 'none',
+        }, hexLayer);
+      }
     } else {
       el('text', {
         x: h.x, y: h.number ? h.y - 13 : h.y + 7,
@@ -349,17 +342,21 @@ export function renderBoard(svg, state, uiCtx) {
       }
     } else if (isClickable) {
       el('circle', {
+        cx: v.x, cy: v.y, r: 14,
+        fill: 'rgba(250, 204, 21, 0.35)',
+        'pointer-events': 'none',
+      }, vertexLayer);
+      el('circle', {
         cx: v.x, cy: v.y, r: 9.5,
         fill: '#facc15',
         stroke: '#1e293b',
         'stroke-width': 2,
         class: 'vertex-slot',
-        filter: 'url(#glow)',
         'pointer-events': 'none',
       }, vertexLayer);
       // Área táctil invisible más grande para dedos en celular
       const hitV = el('circle', {
-        cx: v.x, cy: v.y, r: 19,
+        cx: v.x, cy: v.y, r: 20,
         fill: 'transparent',
         style: 'cursor:pointer',
       }, vertexLayer);

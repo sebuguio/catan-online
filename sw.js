@@ -1,4 +1,4 @@
-const CACHE_NAME = 'catan-online-v4';
+const CACHE_NAME = 'catan-online-v5';
 const ASSETS = [
   './',
   './index.html',

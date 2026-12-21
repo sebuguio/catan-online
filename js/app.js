@@ -651,13 +651,11 @@ function bindGameEvents() {
 }
 
 function applyViewTransformFast() {
-  const root = document.getElementById('board-root');
-  if (!root) {
-    renderBoardOnly();
-    return;
-  }
+  const svg = $('board-svg');
+  if (!svg) return;
   const { zoom = 1, panX = 0, panY = 0 } = app.viewTransform;
-  root.setAttribute('transform', `translate(${panX.toFixed(1)}, ${panY.toFixed(1)}) scale(${zoom.toFixed(3)})`);
+  // translate3d sobre el <svg> usa textura GPU pura (60fps reales en Android e iOS sin re-rasterizar SVG!)
+  svg.style.transform = `translate3d(${panX.toFixed(1)}px, ${panY.toFixed(1)}px, 0) scale(${zoom.toFixed(3)})`;
 }
 
 function bindBoardPanZoom() {
@@ -897,13 +895,15 @@ function handleHexClick(hexId) {
 function renderBoardOnly() {
   if (!app.state) return;
   const ctx = getInteractiveContext();
-  renderBoard($('board-svg'), app.state, {
+  const svg = $('board-svg');
+  renderBoard(svg, app.state, {
     ...ctx,
     viewTransform: app.viewTransform,
     onVertexClick: handleVertexClick,
     onEdgeClick: handleEdgeClick,
     onHexClick: handleHexClick,
   });
+  applyViewTransformFast();
   const promptEl = $('board-prompt');
   if (ctx.prompt) {
     if (ctx.showEdgeSwitch) {
