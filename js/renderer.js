@@ -40,7 +40,11 @@ export function renderBoard(svg, state, uiCtx) {
   const filter = el('filter', { id: 'shadow', x: '-25%', y: '-25%', width: '150%', height: '150%' }, defs);
   el('feDropShadow', { dx: 0, dy: 2.4, stdDeviation: 2.6, 'flood-color': '#000', 'flood-opacity': 0.5 }, filter);
 
-  const glowFilter = el('filter', { id: 'glow', x: '-40%', y: '-40%', width: '180%', height: '180%' }, defs);
+  const glowFilter = el('filter', {
+    id: 'glow',
+    filterUnits: 'userSpaceOnUse',
+    x: bounds.x - 40, y: bounds.y - 40, width: bounds.w + 80, height: bounds.h + 80,
+  }, defs);
   el('feDropShadow', { dx: 0, dy: 0, stdDeviation: 3.5, 'flood-color': '#facc15', 'flood-opacity': 0.85 }, glowFilter);
 
   // Gradientes pintados para cada terreno (aspecto más rico estilo juego de mesa premium)
@@ -250,18 +254,23 @@ export function renderBoard(svg, state, uiCtx) {
       }
     }
 
-    // Slot clicable vacío (con área táctil amplia para celular)
+    // Slot clicable vacío (sin filter en <line> para que los bordes verticales nunca se recorten!)
     if (!road && !ship && validEdgeSet.has(e.id)) {
       el('line', {
         x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
-        stroke: '#facc15', 'stroke-width': 9, 'stroke-linecap': 'round',
+        stroke: 'rgba(250, 204, 21, 0.45)', 'stroke-width': 15, 'stroke-linecap': 'round',
         class: 'edge-slot',
-        filter: 'url(#glow)',
+        'pointer-events': 'none',
+      }, edgeLayer);
+      el('line', {
+        x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
+        stroke: '#fde047', 'stroke-width': 7.5, 'stroke-linecap': 'round',
+        class: 'edge-slot',
         'pointer-events': 'none',
       }, edgeLayer);
       const hit = el('line', {
         x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
-        stroke: 'transparent', 'stroke-width': 24, 'stroke-linecap': 'round',
+        stroke: 'transparent', 'stroke-width': 26, 'stroke-linecap': 'round',
         style: 'cursor:pointer',
       }, edgeLayer);
       hit.addEventListener('click', () => uiCtx.onEdgeClick?.(e.id));

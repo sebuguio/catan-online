@@ -1445,3 +1445,126 @@ input:focus, select:focus {
   background: linear-gradient(180deg, #166534 0%, #14532d 100%);
   border-color: #86efac;
 }
+
+/* ================= ANIMACIÓN CENTRAL DE DADOS ================= */
+.dice-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 22;
+  animation: diceFadeIn 0.16s ease;
+}
+
+.dice-overlay-card {
+  background: linear-gradient(160deg, rgba(44, 27, 16, 0.94) 0%, rgba(22, 13, 8, 0.95) 100%);
+  border: 2.5px solid #f5c542;
+  border-radius: 18px;
+  padding: 18px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), 0 0 32px rgba(250, 204, 21, 0.28);
+}
+
+.dice-overlay-who {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fde68a;
+  letter-spacing: 0.4px;
+}
+
+.dice-overlay-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.big-die {
+  width: 60px;
+  height: 60px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 900;
+  border: 2px solid rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.5), 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+
+.big-die.tumbling {
+  animation: bigDiceTumble 0.48s cubic-bezier(.2,.8,.2,1);
+}
+
+@keyframes bigDiceTumble {
+  0%   { transform: translateY(-22px) rotate(-180deg) scale(0.7); }
+  55%  { transform: translateY(6px) rotate(18deg) scale(1.12); }
+  80%  { transform: translateY(-4px) rotate(-8deg) scale(1.03); }
+  100% { transform: translateY(0) rotate(0deg) scale(1); }
+}
+
+@keyframes diceFadeIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.dice-overlay-result {
+  font-size: 19px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  min-height: 24px;
+  text-align: center;
+}
+
+/* Trade modal tabs */
+.trade-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 4px;
+  border-radius: 9px;
+}
+
+.trade-tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 7px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trade-tab-btn.active {
+  background: rgba(234, 179, 8, 0.22);
+  color: #fde68a;
+  border: 1px solid var(--border-gold);
+}
+
+.trade-section-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #fde68a;
+  margin-top: 2px;
+}
+
+.trade-active-banner {
+  background: rgba(234, 179, 8, 0.14);
+  border: 1px solid var(--border-gold);
+  border-radius: 9px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}

@@ -41,6 +41,8 @@ const app = {
   viewTransform: { zoom: 1, panX: 0, panY: 0 },
   botTimer: null,
   modalOpenFor: null,
+  lastDiceSignature: null,
+  diceOverlayTimer: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -853,6 +855,15 @@ function renderGame() {
   $('die-event').classList.toggle('hidden', !s.config.ck);
   $('die-event').textContent = s.dice.event ? s.dice.event.icon : '-';
 
+  // Disparar animación central de dados si hubo una nueva tirada
+  if (s.dice.white !== null && s.dice.red !== null) {
+    const sig = `${s.turnNumber}-${s.activePlayerIndex}-${s.dice.white}-${s.dice.red}-${s.dice.event?.id || ''}`;
+    if (sig !== app.lastDiceSignature) {
+      app.lastDiceSignature = sig;
+      showDiceRollOverlay(active, s.dice, s.config.ck);
+    }
+  }
+
   // Panel de jugadores
   const pp = $('players-panel');
   pp.innerHTML = '';
@@ -1205,33 +1216,201 @@ function playProgressCardUI(card) {
   }
 }
 
+function showDiceRollOverlay(player, dice, hasCK) {
+  const overlay = $('dice-overlay');
+  if (!overlay) return;
+  const dw = $('big-die-white');
+  const dr = $('big-die-red');
+  const de = $('big-die-event');
+  const res = $('dice-overlay-result');
+  $('dice-overlay-who').textContent = `🎲 ${player?.name || 'Jugador'} tira los dados`;
+  de.classList.toggle('hidden', !hasCK);
+
+  clearTimeout(app.diceOverlayTimer);
+  overlay.classList.remove('hidden');
+  [dw, dr, de].forEach(d => {
+    d.classList.remove('tumbling');
+    void d.offsetWidth;
+    d.classList.add('tumbling');
+  });
+
+  // Efecto de giro rápido antes de mostrar el número real
+  const eventIcons = ['🏴‍☠️', '🪙', '🛡️', '📚'];
+  let ticks = 0;
+  res.textContent = '...';
+  const interval = setInterval(() => {
+    dw.textContent = String(1 + Math.floor(Math.random() * 6));
+    dr.textContent = String(1 + Math.floor(Math.random() * 6));
+    if (hasCK) de.textContent = eventIcons[ticks % eventIcons.length];
+    ticks++;
+    if (ticks >= 6) {
+      clearInterval(interval);
+      dw.textContent = String(dice.white);
+      dr.textContent = String(dice.red);
+      if (hasCK) de.textContent = dice.event ? dice.event.icon : '-';
+      const sum = dice.white + dice.red;
+      const parts = [`Total: ${sum}`];
+      if (sum === 7) parts.push('⚠️ ¡Ladrón!');
+      if (hasCK && dice.event) parts.push(`${dice.event.icon} ${dice.event.label}`);
+      res.textContent = parts.join('  ·  ');
+      app.diceOverlayTimer = setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 1750);
+    }
+  }, 60);
+}
+
 function openTradeModal() {
   const me = getActingPlayer();
   if (!me) return;
   const goods = app.state.config.ck ? ALL_GOODS : RESOURCES;
-  const giveOpts = goods.map(g => {
-    const rate = getPlayerTradeRate(app.state, me, g);
-    return `<option value="${g}">${GOOD_META[g].icon} ${GOOD_META[g].name} (${rate}:1 · tienes ${me.hand[g]})</option>`;
-  }).join('');
-  const recvOpts = goods.map(g => `<option value="${g}">${GOOD_META[g].icon} ${GOOD_META[g].name}</option>`).join('');
+  const opponents = app.state.players.filter(p => p.id !== me.id);
+  const give = {};
+  const want = {};
+  goods.forEach(g => { give[g] = 0; want[g] = 0; });
+  let tab = 'players';
+  let toPlayerId = '';
 
-  const html = `
-    <div class="card-mini">
-      <div class="mini-title">Banca / Puertos / Mercado</div>
-      <div class="form-row">
-        <div class="form-group"><label>Entregas</label><select id="bank-give">${giveOpts}</select></div>
-        <div class="form-group"><label>Recibes (1)</label><select id="bank-recv">${recvOpts}</select></div>
+  const fmtOffer = (obj) => Object.entries(obj).filter(([, v]) => v > 0).map(([g, v]) => `${v}${GOOD_META[g].icon}`).join(' ') || 'nada';
+
+  const renderBody = () => {
+    const body = $('modal-body');
+    const offerBanner = app.state.tradeOffer ? (() => {
+      const o = app.state.tradeOffer;
+      const from = getPlayer(app.state, o.fromId);
+      const localAcceptBtns = app.mode === 'local'
+        ? app.state.players
+            .filter(p => p.id !== o.fromId && (!o.toId || o.toId === p.id) && canAfford(p.hand, o.want))
+            .map(p => `<button type="button" class="btn btn-sm btn-primary" data-accept-as="${p.id}">Aceptar como ${escapeHtml(p.name)}</button>`)
+            .join('')
+        : '';
+      return `
+        <div class="trade-active-banner">
+          <div><strong>Oferta activa de ${escapeHtml(from?.name || '')}:</strong> da ${fmtOffer(o.give)} por ${fmtOffer(o.want)}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${localAcceptBtns}
+            <button type="button" class="btn btn-sm btn-danger" id="btn-cancel-offer">Cancelar Oferta</button>
+          </div>
+        </div>
+      `;
+    })() : '';
+
+    const tabsHtml = `
+      <div class="trade-tabs">
+        <button type="button" class="trade-tab-btn${tab === 'players' ? ' active' : ''}" data-tab="players">🤝 Con Jugadores</button>
+        <button type="button" class="trade-tab-btn${tab === 'bank' ? ' active' : ''}" data-tab="bank">🏦 Banca / Puertos</button>
       </div>
-      <button id="btn-do-bank-trade" class="btn btn-gold">Realizar Cambio con Banca</button>
-    </div>
-  `;
-  openModal('Comercio', html, [{ label: 'Cerrar', onClick: closeModal }], 'trade');
-  $('btn-do-bank-trade').addEventListener('click', () => {
-    const give = $('bank-give').value;
-    const receive = $('bank-recv').value;
-    closeModal();
-    dispatchAction(me.id, { type: 'bank_trade', give, receive });
-  });
+    `;
+
+    if (tab === 'bank') {
+      const giveOpts = goods.map(g => {
+        const rate = getPlayerTradeRate(app.state, me, g);
+        return `<option value="${g}">${GOOD_META[g].icon} ${GOOD_META[g].name} (${rate}:1 · tienes ${me.hand[g]})</option>`;
+      }).join('');
+      const recvOpts = goods.map(g => `<option value="${g}">${GOOD_META[g].icon} ${GOOD_META[g].name}</option>`).join('');
+      body.innerHTML = `${offerBanner}${tabsHtml}
+        <div class="card-mini">
+          <div class="mini-title">Intercambio con Banca / Puertos / Mercado</div>
+          <div class="form-row">
+            <div class="form-group"><label>Entregas</label><select id="bank-give">${giveOpts}</select></div>
+            <div class="form-group"><label>Recibes (1)</label><select id="bank-recv">${recvOpts}</select></div>
+          </div>
+          <button type="button" id="btn-do-bank-trade" class="btn btn-gold">Realizar Cambio con Banca</button>
+        </div>
+      `;
+      body.querySelector('#btn-do-bank-trade').addEventListener('click', () => {
+        const bg = body.querySelector('#bank-give').value;
+        const br = body.querySelector('#bank-recv').value;
+        closeModal();
+        dispatchAction(me.id, { type: 'bank_trade', give: bg, receive: br });
+      });
+    } else {
+      const targetOpts = `<option value="">Todos los jugadores</option>` + opponents.map(
+        p => `<option value="${p.id}"${toPlayerId === p.id ? ' selected' : ''}>${escapeHtml(p.name)}${p.isBot ? ' 🤖' : ''}</option>`
+      ).join('');
+      const giveItems = goods.map(g => `
+        <div class="trade-item">
+          <div>${GOOD_META[g].icon} ${GOOD_META[g].short} (${me.hand[g] || 0})</div>
+          <div class="trade-stepper">
+            <button type="button" data-side="give" data-g="${g}" data-d="-1">−</button>
+            <strong>${give[g]}</strong>
+            <button type="button" data-side="give" data-g="${g}" data-d="1">+</button>
+          </div>
+        </div>
+      `).join('');
+      const wantItems = goods.map(g => `
+        <div class="trade-item">
+          <div>${GOOD_META[g].icon} ${GOOD_META[g].short}</div>
+          <div class="trade-stepper">
+            <button type="button" data-side="want" data-g="${g}" data-d="-1">−</button>
+            <strong>${want[g]}</strong>
+            <button type="button" data-side="want" data-g="${g}" data-d="1">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      body.innerHTML = `${offerBanner}${tabsHtml}
+        <div class="form-group">
+          <label>¿Con quién quieres comerciar?</label>
+          <select id="trade-target">${targetOpts}</select>
+        </div>
+        <div class="trade-section-label">Ofreces:</div>
+        <div class="trade-grid">${giveItems}</div>
+        <div class="trade-section-label">Pides a cambio:</div>
+        <div class="trade-grid">${wantItems}</div>
+        <button type="button" id="btn-send-offer" class="btn btn-gold">🤝 Proponer Intercambio</button>
+      `;
+
+      body.querySelector('#trade-target').addEventListener('change', (e) => {
+        toPlayerId = e.target.value;
+      });
+      body.querySelectorAll('.trade-stepper button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const g = btn.dataset.g;
+          const d = Number(btn.dataset.d);
+          if (btn.dataset.side === 'give') {
+            give[g] = Math.max(0, Math.min(me.hand[g] || 0, give[g] + d));
+          } else {
+            want[g] = Math.max(0, Math.min(10, want[g] + d));
+          }
+          renderBody();
+        });
+      });
+      body.querySelector('#btn-send-offer').addEventListener('click', () => {
+        const gSum = Object.values(give).reduce((a, b) => a + b, 0);
+        const wSum = Object.values(want).reduce((a, b) => a + b, 0);
+        if (gSum === 0 || wSum === 0) {
+          return toast('Selecciona al menos 1 carta para ofrecer y 1 para pedir.');
+        }
+        closeModal();
+        dispatchAction(me.id, { type: 'offer_trade', give, want, toPlayerId: toPlayerId || null });
+      });
+    }
+
+    body.querySelectorAll('.trade-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        tab = btn.dataset.tab;
+        renderBody();
+      });
+    });
+    const cancelBtn = body.querySelector('#btn-cancel-offer');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', () => {
+        dispatchAction(me.id, { type: 'cancel_trade' });
+        closeModal();
+      });
+    }
+    body.querySelectorAll('[data-accept-as]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const accId = btn.dataset.acceptAs;
+        closeModal();
+        dispatchAction(accId, { type: 'respond_trade', accept: true });
+      });
+    });
+  };
+
+  openModal('Comercio', '', [{ label: 'Cerrar', onClick: closeModal }], 'trade');
+  renderBody();
 }
 
 function openIncomingTradeModal(offer) {
