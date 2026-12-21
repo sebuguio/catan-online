@@ -223,7 +223,7 @@ function bindLobbyEvents() {
     if (app.lobbyPlayers.length >= app.config.maxPlayers) {
       return toast('La sala está llena.');
     }
-    const botNames = ['Bot Barbarroja', 'Bot Juana', 'Bot Marco Polo', 'Bot Isabel'];
+    const botNames = ['Bot Barbarroja', 'Bot Juana', 'Bot Marco Polo', 'Bot Isabel', 'Bot Magallanes', 'Bot Cleopatra'];
     const botColor = pickAvailableColor(PLAYER_COLORS[(app.lobbyPlayers.length + 1) % PLAYER_COLORS.length].id);
     const id = 'bot_' + Math.random().toString(36).slice(2, 7);
     const name = botNames[app.lobbyPlayers.length % botNames.length];

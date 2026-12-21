@@ -1291,10 +1291,12 @@ input:focus, select:focus {
   left: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   z-index: 8;
   pointer-events: auto;
   width: 205px;
+  max-height: calc(100% - 175px);
+  overflow-y: auto;
 }
 
 .cu-floating-players .player-card {
