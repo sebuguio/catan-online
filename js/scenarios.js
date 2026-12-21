@@ -65,6 +65,8 @@ export function generateScenarioHexes(scenarioId, seafarersEnabled) {
       return buildFogIslandsMap();
     case 'through_desert':
       return buildThroughDesertMap();
+    case 'greater_catan':
+      return buildGreaterCatanMap();
     default:
       return buildFourIslandsMap();
   }
@@ -241,6 +243,58 @@ function buildThroughDesertMap() {
   }
   assignNumbers(hexes, [2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12]);
   return { hexes, islandBonus: 2, name: 'A Través del Desierto' };
+}
+
+function buildGreaterCatanMap() {
+  // Gran Catán: Isla principal grande (estilo clásico extendido) + islas exteriores con oro y recursos ricos
+  const coords = generateSpiralCoords(4);
+  const mainIsland = new Set([
+    // Núcleo clásico (radio 2 completo = 19 hexes)
+    '0,0',
+    '1,0', '1,-1', '0,-1', '-1,0', '-1,1', '0,1',
+    '2,0', '2,-1', '2,-2', '1,-2', '0,-2', '-1,-1',
+    '-2,0', '-2,1', '-2,2', '-1,2', '0,2', '1,1',
+  ]);
+  const outerEast = new Set(['4,-2', '4,-1', '3,0', '3,1']);
+  const outerWest = new Set(['-4,2', '-4,1', '-3,0', '-3,-1']);
+  const outerNorth = new Set(['1,-4', '2,-4', '0,-4']);
+  const outerSouth = new Set(['-1,4', '-2,4', '0,4']);
+
+  const mainPool = shuffle([
+    'forest','forest','forest','forest',
+    'hills','hills','hills',
+    'pasture','pasture','pasture','pasture',
+    'fields','fields','fields','fields',
+    'mountains','mountains','mountains',
+    'desert',
+  ]);
+  const outerPool = shuffle([
+    'gold','gold','gold','gold',
+    'mountains','mountains',
+    'forest','forest',
+    'pasture','pasture',
+    'fields','fields',
+    'hills','hills',
+  ]);
+
+  let mi = 0;
+  let oi = 0;
+  const hexes = coords.map(({ q, r }) => {
+    const k = hexKey(q, r);
+    if (mainIsland.has(k)) {
+      return { q, r, terrain: mainPool[mi++ % mainPool.length], number: null, hidden: false };
+    }
+    if (outerEast.has(k) || outerWest.has(k) || outerNorth.has(k) || outerSouth.has(k)) {
+      return { q, r, terrain: outerPool[oi++ % outerPool.length], number: null, hidden: false };
+    }
+    return { q, r, terrain: 'ocean', number: null, hidden: false };
+  });
+
+  assignNumbers(hexes, [
+    2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12,
+    3,4,5,6,8,9,10,11,4,5,9,10,6,8,
+  ]);
+  return { hexes, islandBonus: 2, name: 'Gran Catán' };
 }
 
 export function attachPorts(board) {
