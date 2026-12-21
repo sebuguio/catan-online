@@ -67,6 +67,30 @@ function init() {
 
   // Botón de limpieza al salir
   window.addEventListener('beforeunload', () => app.net?.destroy());
+
+  // Registrar Service Worker (PWA instalable en Android / iOS / PC)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  let deferredInstallPrompt = null;
+  const installBtn = $('btn-install-app');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    installBtn?.classList.remove('hidden');
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    installBtn?.classList.add('hidden');
+  });
+  installBtn?.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installBtn.classList.add('hidden');
+  });
 }
 
 function renderColorPicker() {

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="#1d5d85"/>
+      <stop offset="100%" stop-color="#0b2238"/>
+    </radialGradient>
+    <linearGradient id="hex" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="55%" stop-color="#d99124"/>
+      <stop offset="100%" stop-color="#8a520e"/>
+    </linearGradient>
+    <radialGradient id="island" cx="40%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#7cb518"/>
+      <stop offset="100%" stop-color="#2d6a4f"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="url(#bg)"/>
+  <!-- Marco hexagonal dorado -->
+  <polygon points="256,54 432,155 432,357 256,458 80,357 80,155" fill="url(#hex)" stroke="#fff6d6" stroke-width="10" stroke-linejoin="round"/>
+  <!-- Isla interior -->
+  <polygon points="256,88 402,172 402,340 256,424 110,340 110,172" fill="url(#island)" stroke="#4a2c15" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Sol dorado -->
+  <circle cx="256" cy="200" r="54" fill="#facc15" opacity="0.92"/>
+  <!-- Olas -->
+  <path d="M138,318 Q170,296 202,318 T266,318 T330,318 T374,318" fill="none" stroke="#bae6fd" stroke-width="16" stroke-linecap="round"/>
+  <path d="M158,354 Q190,334 222,354 T286,354 T354,354" fill="none" stroke="#e0f2fe" stroke-width="12" stroke-linecap="round" opacity="0.8"/>
+  <!-- Silueta de torre / ciudad -->
+  <path d="M214,296 L214,234 L236,234 L236,192 L276,192 L276,234 L298,234 L298,296 Z" fill="#2c180b" stroke="#fde68a" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="256" cy="176" r="14" fill="#fde68a"/>
+</svg>

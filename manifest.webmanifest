@@ -1,0 +1,20 @@
+{
+  "name": "Catán Online — Navegantes + C&K",
+  "short_name": "Catán Online",
+  "description": "Juega Catán online con amigos con las expansiones Navegantes y Ciudades y Caballeros.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b2238",
+  "theme_color": "#24150c",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
