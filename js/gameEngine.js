@@ -66,7 +66,8 @@ export function createGameState(config, lobbyPlayers) {
     || Object.values(board.hexMap).find(h => isLandTerrain(h.terrain) && h.terrain !== 'gold' && h.terrain !== 'fog');
   const seaHex = Object.values(board.hexMap).find(h => h.terrain === 'ocean');
 
-  const players = lobbyPlayers.map((lp, idx) => ({
+  const shuffledLobby = shuffle(lobbyPlayers);
+  const players = shuffledLobby.map((lp, idx) => ({
     id: lp.id,
     name: lp.name,
     color: lp.color,
@@ -142,6 +143,7 @@ export function createGameState(config, lobbyPlayers) {
   } else if (ck) {
     addLog(state, 'Expansión activa: ⚔️ Ciudades y Caballeros.', 'important');
   }
+  addLog(state, `🎲 Orden aleatorio de turnos: ${players.map((p, i) => `${i + 1}. ${p.name}`).join(' → ')}.`, 'important');
   addLog(state, `Fase inicial: ${players[0].name} coloca su primer poblado.`);
 
   return state;
