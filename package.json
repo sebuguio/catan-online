@@ -1,0 +1,10 @@
+{
+  "name": "catan-online",
+  "version": "1.0.0",
+  "description": "Catán Online — Base + Navegantes + Ciudades y Caballeros",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check js/app.js && node --check js/gameEngine.js && node --check js/renderer.js && node --check js/hex.js && node --check js/scenarios.js && node --check js/constants.js && node --check js/ai.js && node --check js/net.js"
+  }
+}
