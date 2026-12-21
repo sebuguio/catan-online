@@ -65,7 +65,10 @@ export function renderBoard(svg, state, uiCtx) {
     el('stop', { offset: '100%', 'stop-color': c2 }, grad);
   }
 
+  const useHeavyFilters = typeof window === 'undefined' ? true : window.innerWidth > 780;
+
   const root = el('g', {
+    id: 'board-root',
     transform: `translate(${panX}, ${panY}) scale(${zoom})`,
   }, svg);
 
@@ -141,14 +144,14 @@ export function renderBoard(svg, state, uiCtx) {
         'text-anchor': 'middle',
         'font-size': h.number ? 21 : 25,
         'pointer-events': 'none',
-        filter: 'url(#shadow)',
+        filter: useHeavyFilters ? 'url(#shadow)' : null,
       }, hexLayer).textContent = t.icon;
     }
 
     // Ficha numérica
     if (h.number) {
       const isHot = h.number === 6 || h.number === 8;
-      const gTok = el('g', { 'pointer-events': 'none', filter: 'url(#shadow)' }, hexLayer);
+      const gTok = el('g', { 'pointer-events': 'none', filter: useHeavyFilters ? 'url(#shadow)' : null }, hexLayer);
       el('circle', { cx: h.x, cy: h.y + 10, r: 16, fill: '#f8f0dc', stroke: '#8c6d3f', 'stroke-width': 1.5 }, gTok);
       el('text', {
         x: h.x, y: h.y + 13,
@@ -173,12 +176,12 @@ export function renderBoard(svg, state, uiCtx) {
 
     // Ladrón o Pirata
     if (state.robberHex === h.id) {
-      const gRob = el('g', { 'pointer-events': 'none', filter: 'url(#shadow)' }, hexLayer);
+      const gRob = el('g', { 'pointer-events': 'none', filter: useHeavyFilters ? 'url(#shadow)' : null }, hexLayer);
       el('circle', { cx: h.x + 18, cy: h.y - 16, r: 13, fill: '#111827', stroke: '#facc15', 'stroke-width': 2 }, gRob);
       el('text', { x: h.x + 18, y: h.y - 11, 'text-anchor': 'middle', 'font-size': 14 }, gRob).textContent = '🦹';
     }
     if (state.pirateHex === h.id) {
-      const gPir = el('g', { 'pointer-events': 'none', filter: 'url(#shadow)' }, hexLayer);
+      const gPir = el('g', { 'pointer-events': 'none', filter: useHeavyFilters ? 'url(#shadow)' : null }, hexLayer);
       el('circle', { cx: h.x, cy: h.y, r: 14, fill: '#1f2937', stroke: '#ef4444', 'stroke-width': 2 }, gPir);
       el('text', { x: h.x, y: h.y + 5, 'text-anchor': 'middle', 'font-size': 15 }, gPir).textContent = '🏴‍☠️';
     }
@@ -286,7 +289,7 @@ export function renderBoard(svg, state, uiCtx) {
 
     if (b) {
       const p = playerMap[b.owner];
-      const gB = el('g', { filter: 'url(#shadow)', style: isClickable ? 'cursor:pointer' : '' }, vertexLayer);
+      const gB = el('g', { filter: useHeavyFilters ? 'url(#shadow)' : null, style: isClickable ? 'cursor:pointer' : '' }, vertexLayer);
 
       // Muralla (anillo cuadrado/octagonal extra)
       if (b.wall) {
@@ -325,7 +328,7 @@ export function renderBoard(svg, state, uiCtx) {
     } else if (k) {
       const p = playerMap[k.owner];
       const isSelected = uiCtx.selectedVertex === v.id;
-      const gK = el('g', { filter: 'url(#shadow)', style: isClickable ? 'cursor:pointer' : '' }, vertexLayer);
+      const gK = el('g', { filter: useHeavyFilters ? 'url(#shadow)' : null, style: isClickable ? 'cursor:pointer' : '' }, vertexLayer);
       el('circle', {
         cx: v.x, cy: v.y, r: 12,
         fill: p?.colorHex || '#fff',

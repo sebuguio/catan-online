@@ -555,9 +555,9 @@ function bindGameEvents() {
     updateResumeBanner();
   });
 
-  $('btn-zoom-in').addEventListener('click', () => { app.viewTransform.zoom = Math.min(2.4, app.viewTransform.zoom * 1.18); renderBoardOnly(); });
-  $('btn-zoom-out').addEventListener('click', () => { app.viewTransform.zoom = Math.max(0.55, app.viewTransform.zoom / 1.18); renderBoardOnly(); });
-  $('btn-zoom-reset').addEventListener('click', () => { app.viewTransform = { zoom: 1, panX: 0, panY: 0 }; renderBoardOnly(); });
+  $('btn-zoom-in').addEventListener('click', () => { app.viewTransform.zoom = Math.min(2.8, app.viewTransform.zoom * 1.18); applyViewTransformFast(); });
+  $('btn-zoom-out').addEventListener('click', () => { app.viewTransform.zoom = Math.max(0.55, app.viewTransform.zoom / 1.18); applyViewTransformFast(); });
+  $('btn-zoom-reset').addEventListener('click', () => { app.viewTransform = { zoom: 1, panX: 0, panY: 0 }; applyViewTransformFast(); });
 
   $('btn-rules').addEventListener('click', openCostsModal);
   $('modal-close').addEventListener('click', closeModal);
@@ -650,10 +650,29 @@ function bindGameEvents() {
   $('btn-trade').addEventListener('click', openTradeModal);
 }
 
+function applyViewTransformFast() {
+  const root = document.getElementById('board-root');
+  if (!root) {
+    renderBoardOnly();
+    return;
+  }
+  const { zoom = 1, panX = 0, panY = 0 } = app.viewTransform;
+  root.setAttribute('transform', `translate(${panX.toFixed(1)}, ${panY.toFixed(1)}) scale(${zoom.toFixed(3)})`);
+}
+
 function bindBoardPanZoom() {
   const stage = $('board-stage');
   let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
   let pinchDist = null, pinchZoom = 1;
+  let rafId = null;
+
+  const scheduleTransform = () => {
+    if (rafId !== null) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      applyViewTransformFast();
+    });
+  };
 
   const getTouchDist = (t) => {
     const dx = t[0].clientX - t[1].clientX;
@@ -673,11 +692,11 @@ function bindBoardPanZoom() {
     const scale = 0.85;
     app.viewTransform.panX = ox + (e.clientX - sx) * scale;
     app.viewTransform.panY = oy + (e.clientY - sy) * scale;
-    renderBoardOnly();
+    scheduleTransform();
   });
   window.addEventListener('pointerup', () => { dragging = false; });
 
-  // Gestos táctiles para celular: 1 dedo arrastra, 2 dedos hacen pinch-to-zoom
+  // Gestos táctiles ultra fluidos: solo actualiza transform GPU sin reconstruir el SVG
   stage.addEventListener('touchstart', (e) => {
     if (e.touches.length === 2) {
       dragging = false;
@@ -696,13 +715,13 @@ function bindBoardPanZoom() {
       e.preventDefault();
       const d = getTouchDist(e.touches);
       app.viewTransform.zoom = Math.max(0.55, Math.min(2.8, pinchZoom * (d / pinchDist)));
-      renderBoardOnly();
+      scheduleTransform();
     } else if (e.touches.length === 1 && dragging) {
       e.preventDefault();
       const scale = 1.05;
       app.viewTransform.panX = ox + (e.touches[0].clientX - sx) * scale;
       app.viewTransform.panY = oy + (e.touches[0].clientY - sy) * scale;
-      renderBoardOnly();
+      scheduleTransform();
     }
   }, { passive: false });
 
@@ -715,7 +734,7 @@ function bindBoardPanZoom() {
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.1 : 0.91;
     app.viewTransform.zoom = Math.max(0.55, Math.min(2.8, app.viewTransform.zoom * factor));
-    renderBoardOnly();
+    scheduleTransform();
   }, { passive: false });
 }
 
