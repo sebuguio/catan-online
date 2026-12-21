@@ -427,6 +427,20 @@ function dispatchAction(playerId, action) {
   };
   const res = applyAction(app.state, playerId, action);
   if (!res.ok) {
+    const acting = getPlayer(app.state, playerId);
+    if (acting?.isBot) {
+      // Si el bot intentó una acción inválida, forzar avance seguro para no quedarse pegado
+      console.warn('Bot action falló:', action, res.error);
+      if (app.state.phase === 'main' && !app.state.pending) {
+        const endRes = applyAction(app.state, playerId, { type: 'end_turn' });
+        if (endRes.ok) {
+          syncStateOut();
+          renderGame();
+          scheduleBotIfNeeded();
+        }
+      }
+      return;
+    }
     toast(res.error);
     return;
   }
@@ -1314,6 +1328,7 @@ function showDiceRollOverlay(player, dice, hasCK) {
       app.diceOverlayTimer = setTimeout(() => {
         overlay.classList.add('hidden');
         checkPendingModals();
+        scheduleBotIfNeeded(350);
       }, 1550);
     }
   }, 65);

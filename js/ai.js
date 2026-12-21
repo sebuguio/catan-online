@@ -34,6 +34,17 @@ export function computeBotAction(state) {
     return null;
   }
 
+  // Elección de oro / acueducto pendiente de CUALQUIER bot (aunque no sea su turno)
+  if (state.pending?.type === 'gold' && state.pending.queue?.length > 0) {
+    const goldPid = state.pending.queue[0];
+    const goldP = state.players.find(pl => pl.id === goldPid);
+    if (goldP?.isBot) {
+      const pick = RESOURCES[Math.floor(Math.random() * RESOURCES.length)];
+      return { playerId: goldPid, action: { type: 'choose_gold', resource: pick } };
+    }
+    return null;
+  }
+
   // Oferta de comercio hacia bot: rechazar educadamente para no bloquear
   if (state.tradeOffer && state.tradeOffer.toId) {
     const target = state.players.find(pl => pl.id === state.tradeOffer.toId);
@@ -107,13 +118,8 @@ export function computeBotAction(state) {
     }
   }
 
-  if (state.pending?.type === 'gold') {
-    if (state.pending.queue[0] === active.id) {
-      const pick = RESOURCES[Math.floor(Math.random() * RESOURCES.length)];
-      return { playerId: active.id, action: { type: 'choose_gold', resource: pick } };
-    }
-    return null;
-  }
+  // Si todavía hay una acción pendiente que no le toca resolver a este bot, esperar
+  if (state.pending) return null;
 
   // Fase principal: construir con prioridad inteligente
   if (state.phase === 'main') {
