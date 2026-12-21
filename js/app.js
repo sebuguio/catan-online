@@ -464,7 +464,23 @@ function isMyTurn() {
   return active.id === app.myId;
 }
 
+function updateResumeBanner() {
+  const banner = $('resume-game-banner');
+  if (!banner) return;
+  if (!app.state) {
+    banner.classList.add('hidden');
+    return;
+  }
+  const active = getActivePlayer(app.state);
+  const status = app.state.phase === 'game_over'
+    ? 'Partida finalizada'
+    : `Turno ${app.state.turnNumber} · ${active?.name || ''} · ${app.state.config.scenarioName}`;
+  $('resume-game-info').textContent = status;
+  banner.classList.remove('hidden');
+}
+
 function enterGameScreen() {
+  $('resume-game-banner')?.classList.add('hidden');
   $('lobby-screen').classList.remove('active');
   $('game-screen').classList.add('active');
   app.viewTransform = { zoom: 1, panX: 0, panY: 0 };
@@ -477,9 +493,25 @@ function enterGameScreen() {
 
 function bindGameEvents() {
   $('btn-menu').addEventListener('click', () => {
-    clearTimeout(app.botTimer);
     $('game-screen').classList.remove('active');
     $('lobby-screen').classList.add('active');
+    updateResumeBanner();
+  });
+
+  $('btn-resume-game')?.addEventListener('click', () => {
+    if (!app.state) return;
+    sound.click();
+    enterGameScreen();
+  });
+
+  $('btn-abandon-game')?.addEventListener('click', () => {
+    clearTimeout(app.botTimer);
+    app.net?.destroy();
+    app.net = null;
+    app.state = null;
+    app.lastDiceSignature = null;
+    $('waiting-room').classList.add('hidden');
+    updateResumeBanner();
   });
 
   $('btn-zoom-in').addEventListener('click', () => { app.viewTransform.zoom = Math.min(2.4, app.viewTransform.zoom * 1.18); renderBoardOnly(); });

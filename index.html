@@ -24,6 +24,17 @@
           <p class="subtitle">Juego Base · Navegantes · Ciudades y Caballeros</p>
         </header>
 
+        <div id="resume-game-banner" class="card waiting-room hidden" style="border-color: var(--gold); flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 14px 18px;">
+          <div>
+            <strong style="color:#fde68a;font-size:15px">🎮 Partida en curso</strong>
+            <div id="resume-game-info" class="hint">Tienes una partida activa lista para continuar.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="btn-resume-game" class="btn btn-gold">↩ Volver a la Partida</button>
+            <button id="btn-abandon-game" class="btn btn-ghost btn-sm">Salir definitivamente</button>
+          </div>
+        </div>
+
         <div class="lobby-grid">
           <!-- Panel Izquierdo: Unirse o Crear -->
           <div class="card lobby-panel">
