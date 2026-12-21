@@ -1050,26 +1050,273 @@ input:focus, select:focus {
 
 /* Responsive */
 @media (max-width: 1024px) {
-  .game-layout {
-    grid-template-columns: 185px 1fr 200px;
+  .cu-drawer {
+    width: 220px;
   }
 }
 
 @media (max-width: 780px) {
-  .game-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto;
-  }
-  .side-left, .side-right {
-    max-height: 150px;
-    border: none;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .players-panel {
+  .cu-floating-players {
     flex-direction: row;
+    max-width: calc(100% - 20px);
     overflow-x: auto;
   }
-  .player-card {
-    min-width: 155px;
+  .cu-floating-tracks {
+    display: none !important;
   }
+  .cu-drawer {
+    position: absolute;
+    right: 0;
+    top: 54px;
+    bottom: 84px;
+    z-index: 25;
+  }
+}
+
+/* ================= CATAN UNIVERSE HUD OVERRIDES ================= */
+.top-hud {
+  background: linear-gradient(180deg, #3b2414 0%, #24150c 100%);
+  border-bottom: 2px solid #c69a4b;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+.hud-brand {
+  color: #fde68a;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.turn-banner {
+  background: linear-gradient(180deg, #f3e0b5 0%, #d8ba7c 100%);
+  color: #2c180b;
+  border: 1.5px solid #8a5e22;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 3px 10px rgba(0,0,0,0.4);
+  font-family: 'Cinzel', Georgia, serif;
+}
+
+.die {
+  border-radius: 7px;
+  border: 1.5px solid rgba(0,0,0,0.28);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), 0 4px 8px rgba(0,0,0,0.45);
+}
+
+.die.rolling {
+  animation: diceSpin 0.42s ease;
+}
+
+@keyframes diceSpin {
+  0% { transform: rotate(0deg) scale(1); }
+  30% { transform: rotate(-18deg) scale(1.18); }
+  65% { transform: rotate(18deg) scale(1.12); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+.cu-layout {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.cu-layout .board-stage {
+  flex: 1;
+  min-width: 0;
+}
+
+.cu-floating-players {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 8;
+  pointer-events: auto;
+  width: 205px;
+}
+
+.cu-floating-players .player-card {
+  background: linear-gradient(135deg, rgba(44, 27, 16, 0.93) 0%, rgba(28, 17, 10, 0.93) 100%);
+  border: 1.5px solid rgba(198, 154, 75, 0.55);
+  border-left: 5px solid #fff;
+  border-radius: 12px;
+  padding: 7px 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(6px);
+}
+
+.cu-floating-players .player-card.active-turn {
+  border-color: #facc15;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.55), 0 8px 24px rgba(250, 204, 21, 0.25);
+  transform: translateX(4px);
+}
+
+.cu-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  border: 2px solid #f5deb3;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.cu-floating-tracks {
+  position: absolute;
+  bottom: 14px;
+  left: 12px;
+  width: 205px;
+  z-index: 8;
+  background: linear-gradient(135deg, rgba(44, 27, 16, 0.94) 0%, rgba(26, 16, 9, 0.94) 100%);
+  border: 1.5px solid rgba(198, 154, 75, 0.6);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.5);
+}
+
+.cu-drawer {
+  width: 256px;
+  background: linear-gradient(180deg, rgba(38, 24, 15, 0.95) 0%, rgba(22, 13, 8, 0.96) 100%);
+  border-left: 2px solid #9c7435;
+  transition: width 0.2s ease, opacity 0.2s ease;
+}
+
+.cu-drawer.collapsed {
+  width: 0;
+  border-left: none;
+  overflow: hidden;
+  opacity: 0;
+}
+
+/* Bottom Catan Universe Dock */
+.cu-dock {
+  background: linear-gradient(180deg, #3c2515 0%, #201209 100%);
+  border-top: 2.5px solid #c69a4b;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55);
+  padding: 8px 14px;
+  min-height: 82px;
+}
+
+.res-card {
+  position: relative;
+  width: 48px;
+  height: 62px;
+  border-radius: 9px;
+  border: 2px solid #d4af64;
+  background: linear-gradient(180deg, #f8edd1 0%, #e1c78c 100%);
+  color: #1e120a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  user-select: none;
+}
+
+.res-card:hover {
+  transform: translateY(-6px) scale(1.05);
+  box-shadow: 0 10px 18px rgba(0,0,0,0.55);
+}
+
+.res-card.commodity {
+  background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+  border-color: #38bdf8;
+}
+
+.res-card.empty {
+  opacity: 0.45;
+  filter: grayscale(0.45);
+}
+
+.res-card-icon {
+  font-size: 21px;
+  line-height: 1;
+}
+
+.res-card-label {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.res-card-count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: #1f120a;
+  border: 1.5px solid #facc15;
+  color: #fef08a;
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+}
+
+.btn-cu, .btn-cu-dice, .btn-cu-end {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  height: 54px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 18px;
+  line-height: 1;
+  border: 1.5px solid #b5893f;
+  background: linear-gradient(180deg, #543620 0%, #311d10 100%);
+  color: #fde68a;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 10px rgba(0,0,0,0.45);
+}
+
+.btn-cu span, .btn-cu-dice span, .btn-cu-end span {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #f8e7be;
+}
+
+.btn-cu.active {
+  background: linear-gradient(180deg, #d99b26 0%, #99640c 100%);
+  border-color: #fef08a;
+  color: #1c1008;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.5);
+}
+
+.btn-cu.active span { color: #1c1008; }
+
+.btn-cu-dice {
+  background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+  border-color: #fef9c3;
+  color: #1c1008;
+  min-width: 64px;
+}
+
+.btn-cu-dice span { color: #1c1008; font-weight: 800; }
+
+.btn-cu-end {
+  background: linear-gradient(180deg, #2563eb 0%, #1e3a8a 100%);
+  border-color: #93c5fd;
+  color: #fff;
+  min-width: 62px;
+}
+
+.btn-cu-end span { color: #dbeafe; }
+
+.btn-cu-trade {
+  background: linear-gradient(180deg, #166534 0%, #14532d 100%);
+  border-color: #86efac;
 }

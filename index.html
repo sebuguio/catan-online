@@ -146,9 +146,9 @@
       </div>
     </section>
 
-    <!-- ==================== PANTALLA DE JUEGO ==================== -->
+    <!-- ==================== PANTALLA DE JUEGO (ESTILO CATAN UNIVERSE) ==================== -->
     <section id="game-screen" class="screen">
-      <!-- Barra superior HUD -->
+      <!-- Barra superior compacta de madera y oro -->
       <header class="top-hud">
         <div class="hud-left">
           <span class="hud-brand">CATÁN</span>
@@ -170,6 +170,8 @@
         </div>
 
         <div class="hud-right">
+          <button id="btn-sound" class="btn-icon" title="Sonido activado">🔊</button>
+          <button id="btn-toggle-drawer" class="btn-icon" title="Registro / Chat / Cartas">📜</button>
           <button id="btn-zoom-in" class="btn-icon" title="Acercar">+</button>
           <button id="btn-zoom-out" class="btn-icon" title="Alejar">−</button>
           <button id="btn-zoom-reset" class="btn-icon" title="Centrar tablero">⌖</button>
@@ -178,28 +180,26 @@
         </div>
       </header>
 
-      <!-- Cuerpo principal -->
-      <div class="game-layout">
-        <!-- Panel izquierdo: Jugadores -->
-        <aside class="side-left">
-          <div id="players-panel" class="players-panel"></div>
-
-          <!-- Mejoras de Ciudad (C&K) -->
-          <div id="city-improvements-panel" class="card-mini hidden">
-            <div class="mini-title">Mejoras de Ciudad (C&K)</div>
-            <div id="improvements-tracks"></div>
-          </div>
-        </aside>
-
-        <!-- Centro: Tablero SVG interactivo -->
+      <!-- Escenario full-screen del tablero con HUD flotante estilo Catan Universe -->
+      <div class="game-layout cu-layout">
         <main class="board-stage" id="board-stage">
           <svg id="board-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+
+          <!-- Jugadores flotantes (medallones) -->
+          <div id="players-panel" class="players-panel cu-floating-players"></div>
+
+          <!-- Mejoras de Ciudad C&K flotantes -->
+          <div id="city-improvements-panel" class="card-mini cu-floating-tracks hidden">
+            <div class="mini-title">🏛️ Mejoras de Ciudad</div>
+            <div id="improvements-tracks"></div>
+          </div>
+
           <div id="board-prompt" class="board-prompt hidden"></div>
           <div id="toast-container" class="toast-container"></div>
         </main>
 
-        <!-- Panel derecho: Log y Chat -->
-        <aside class="side-right">
+        <!-- Drawer derecho plegable: Log / Chat / Cartas -->
+        <aside id="side-drawer" class="side-right cu-drawer">
           <div class="panel-tabs">
             <button class="panel-tab active" data-panel="log">Registro</button>
             <button class="panel-tab" data-panel="chat">Chat</button>
@@ -221,8 +221,8 @@
         </aside>
       </div>
 
-      <!-- Barra inferior: Recursos + Acciones -->
-      <footer class="bottom-hud">
+      <!-- Dock inferior estilo Catan Universe: Abanico de cartas + Acciones -->
+      <footer class="bottom-hud cu-dock">
         <div class="hand-area">
           <div class="hand-group" id="resources-hand"></div>
           <div class="hand-divider hidden" id="commodities-divider"></div>
@@ -230,19 +230,19 @@
         </div>
 
         <div class="actions-area" id="actions-area">
-          <button id="btn-roll" class="btn btn-gold">🎲 Tirar Dados</button>
-          <button id="btn-build-road" class="btn btn-action" data-action="build_road" title="Madera + Ladrillo">Carretera</button>
-          <button id="btn-build-ship" class="btn btn-action hidden" data-action="build_ship" title="Madera + Lana">Barco</button>
-          <button id="btn-move-ship" class="btn btn-action hidden" data-action="move_ship" title="Mover un barco abierto">Mover Barco</button>
-          <button id="btn-build-settlement" class="btn btn-action" data-action="build_settlement" title="Madera + Ladrillo + Lana + Trigo">Poblado</button>
-          <button id="btn-build-city" class="btn btn-action" data-action="build_city" title="2 Trigo + 3 Mineral">Ciudad</button>
-          <button id="btn-build-wall" class="btn btn-action hidden" data-action="build_wall" title="2 Ladrillo">Muralla</button>
-          <button id="btn-buy-dev" class="btn btn-action" data-action="buy_dev" title="Lana + Trigo + Mineral">Desarrollo</button>
-          <button id="btn-recruit-knight" class="btn btn-action hidden" data-action="recruit_knight" title="Lana + Mineral">Caballero</button>
-          <button id="btn-knight-menu" class="btn btn-action hidden" data-action="knight_menu">Acción Cab.</button>
-          <button id="btn-trade" class="btn btn-secondary">Comerciar</button>
-          <button id="btn-cancel-mode" class="btn btn-danger hidden">Cancelar</button>
-          <button id="btn-end-turn" class="btn btn-primary">Terminar Turno</button>
+          <button id="btn-roll" class="btn btn-cu-dice" title="Tirar Dados">🎲<span>Dados</span></button>
+          <button id="btn-build-road" class="btn btn-action btn-cu" data-action="build_road" title="Carretera: 1 Madera + 1 Ladrillo">🛤️<span>Camino</span></button>
+          <button id="btn-build-ship" class="btn btn-action btn-cu hidden" data-action="build_ship" title="Barco: 1 Madera + 1 Lana">⛵<span>Barco</span></button>
+          <button id="btn-move-ship" class="btn btn-action btn-cu hidden" data-action="move_ship" title="Mover un barco abierto">🧭<span>Navegar</span></button>
+          <button id="btn-build-settlement" class="btn btn-action btn-cu" data-action="build_settlement" title="Poblado: Madera + Ladrillo + Lana + Trigo">🏠<span>Poblado</span></button>
+          <button id="btn-build-city" class="btn btn-action btn-cu" data-action="build_city" title="Ciudad: 2 Trigo + 3 Mineral">🏰<span>Ciudad</span></button>
+          <button id="btn-build-wall" class="btn btn-action btn-cu hidden" data-action="build_wall" title="Muralla: 2 Ladrillo">🧱<span>Muralla</span></button>
+          <button id="btn-buy-dev" class="btn btn-action btn-cu" data-action="buy_dev" title="Desarrollo: Lana + Trigo + Mineral">🃏<span>Carta</span></button>
+          <button id="btn-recruit-knight" class="btn btn-action btn-cu hidden" data-action="recruit_knight" title="Caballero: Lana + Mineral">⚔️<span>Caballero</span></button>
+          <button id="btn-knight-menu" class="btn btn-action btn-cu hidden" data-action="knight_menu" title="Activar / Promover / Mover caballero">🛡️<span>Órdenes</span></button>
+          <button id="btn-trade" class="btn btn-action btn-cu btn-cu-trade" title="Comerciar">⚖️<span>Comercio</span></button>
+          <button id="btn-cancel-mode" class="btn btn-danger btn-cu hidden">✕<span>Cancelar</span></button>
+          <button id="btn-end-turn" class="btn btn-cu-end" title="Terminar Turno">⏭<span>Turno</span></button>
         </div>
       </footer>
     </section>

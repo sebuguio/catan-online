@@ -13,6 +13,7 @@ import { renderBoard } from './renderer.js';
 import { computeBotAction } from './ai.js';
 import { NetManager, generateRoomCode } from './net.js';
 import { isLandTerrain } from './hex.js';
+import { sound } from './sound.js';
 
 // ==================== ESTADO DE LA APP ====================
 const app = {
@@ -345,17 +346,87 @@ function syncStateOut() {
   }
 }
 
+function playActionSound(action, prevState, nextState) {
+  if (!action) return;
+  switch (action.type) {
+    case 'roll_dice':
+      sound.diceRoll();
+      document.querySelectorAll('#dice-display .die').forEach(d => {
+        d.classList.remove('rolling');
+        void d.offsetWidth;
+        d.classList.add('rolling');
+      });
+      if (nextState.dice.event?.id === 'barbarian') {
+        if (nextState.barbarians === 0 && prevState.barbarians >= 6) {
+          setTimeout(() => sound.barbarianHorn(), 420);
+        } else {
+          setTimeout(() => sound.barbarianTick(), 400);
+        }
+      } else if (nextState.dice.white + nextState.dice.red === 7) {
+        setTimeout(() => sound.robber(), 420);
+      }
+      break;
+    case 'place_settlement':
+    case 'build_settlement':
+    case 'place_edge':
+    case 'build_road':
+      if (action.kind === 'ship') sound.buildShip();
+      else sound.buildWood();
+      break;
+    case 'build_ship':
+    case 'move_ship':
+      sound.buildShip();
+      break;
+    case 'build_city':
+    case 'build_wall':
+    case 'upgrade_track':
+      sound.buildCity();
+      break;
+    case 'recruit_knight':
+    case 'activate_knight':
+    case 'promote_knight':
+    case 'move_knight':
+      sound.knight();
+      break;
+    case 'move_robber':
+      sound.robber();
+      break;
+    case 'buy_dev':
+    case 'play_card':
+      sound.cardDraw();
+      break;
+    case 'bank_trade':
+    case 'respond_trade':
+      sound.trade();
+      break;
+    case 'end_turn':
+      sound.turnStart();
+      break;
+    default:
+      sound.click();
+  }
+  if (prevState.phase !== 'game_over' && nextState.phase === 'game_over') {
+    setTimeout(() => sound.victory(), 350);
+  }
+}
+
 function dispatchAction(playerId, action) {
   if (!app.state) return;
   if (app.mode === 'online-client') {
+    sound.click();
     app.net.sendToHost({ type: 'action', playerId, action });
     return;
   }
+  const prevSnapshot = {
+    phase: app.state.phase,
+    barbarians: app.state.barbarians,
+  };
   const res = applyAction(app.state, playerId, action);
   if (!res.ok) {
     toast(res.error);
     return;
   }
+  playActionSound(action, prevSnapshot, app.state);
   app.actionMode = null;
   app.selectedEdge = null;
   app.selectedVertex = null;
@@ -412,6 +483,29 @@ function bindGameEvents() {
 
   $('btn-rules').addEventListener('click', openCostsModal);
   $('modal-close').addEventListener('click', closeModal);
+
+  const btnSound = $('btn-sound');
+  if (btnSound) {
+    const syncSoundIcon = () => {
+      const m = sound.isMuted();
+      btnSound.textContent = m ? '🔇' : '🔊';
+      btnSound.title = m ? 'Sonido silenciado (clic para activar)' : 'Sonido activado (clic para silenciar)';
+    };
+    syncSoundIcon();
+    btnSound.addEventListener('click', () => {
+      sound.toggleMute();
+      syncSoundIcon();
+    });
+  }
+
+  const btnDrawer = $('btn-toggle-drawer');
+  const drawer = $('side-drawer');
+  if (btnDrawer && drawer) {
+    btnDrawer.addEventListener('click', () => {
+      sound.click();
+      drawer.classList.toggle('collapsed');
+    });
+  }
 
   // Panel derecho tabs
   document.querySelectorAll('.panel-tab').forEach(tab => {
@@ -727,10 +821,14 @@ function renderGame() {
     if (!s.config.ck && s.largestArmyOwner === p.id) tags.push('⚔️ Ejército');
     if (p.defenderVPs > 0) tags.push(`🛡️ +${p.defenderVPs}`);
     if (p.bonusIslandVPs > 0) tags.push(`🏝️ +${p.bonusIslandVPs}`);
+    const initial = (p.name || 'J').trim().charAt(0).toUpperCase();
     card.innerHTML = `
       <div class="player-card-top">
-        <span>${escapeHtml(p.name)}${p.isBot ? ' 🤖' : ''}</span>
-        <span class="player-vp">${vp} / ${s.config.targetVP} PV</span>
+        <span style="display:flex;align-items:center;min-width:0">
+          <span class="cu-avatar" style="background:${p.colorHex}">${p.isBot ? '🤖' : escapeHtml(initial)}</span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.name)}</span>
+        </span>
+        <span class="player-vp">${vp}/${s.config.targetVP}</span>
       </div>
       <div class="player-stats">
         <span>🃏 ${totalCards(p.hand)}</span>
@@ -773,19 +871,19 @@ function renderGame() {
   $('commodities-divider').classList.toggle('hidden', !s.config.ck);
   cHand.classList.toggle('hidden', !s.config.ck);
   if (me) {
-    rHand.innerHTML = RESOURCES.map(r => `
-      <div class="res-pill" title="${GOOD_META[r].name}">
-        <span>${GOOD_META[r].icon}</span>
-        <span class="res-count">${me.hand[r] || 0}</span>
-      </div>
-    `).join('');
-    if (s.config.ck) {
-      cHand.innerHTML = COMMODITIES.map(c => `
-        <div class="res-pill" title="${GOOD_META[c].name}">
-          <span>${GOOD_META[c].icon}</span>
-          <span class="res-count">${me.hand[c] || 0}</span>
+    const renderCard = (g, isComm) => {
+      const cnt = me.hand[g] || 0;
+      return `
+        <div class="res-card${isComm ? ' commodity' : ''}${cnt === 0 ? ' empty' : ''}" title="${GOOD_META[g].name}: ${cnt}">
+          <span class="res-card-count">${cnt}</span>
+          <span class="res-card-icon">${GOOD_META[g].icon}</span>
+          <span class="res-card-label">${GOOD_META[g].short}</span>
         </div>
-      `).join('');
+      `;
+    };
+    rHand.innerHTML = RESOURCES.map(r => renderCard(r, false)).join('');
+    if (s.config.ck) {
+      cHand.innerHTML = COMMODITIES.map(c => renderCard(c, true)).join('');
     }
   }
 
