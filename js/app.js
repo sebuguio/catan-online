@@ -43,6 +43,8 @@ const app = {
   modalOpenFor: null,
   lastDiceSignature: null,
   diceOverlayTimer: null,
+  diceInterval: null,
+  diceAnimating: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -437,14 +439,15 @@ function dispatchAction(playerId, action) {
   scheduleBotIfNeeded();
 }
 
-function scheduleBotIfNeeded() {
+function scheduleBotIfNeeded(minDelay = 650) {
   clearTimeout(app.botTimer);
   if (app.mode === 'online-client' || !app.state || app.state.phase === 'game_over') return;
   const botAct = computeBotAction(app.state);
   if (!botAct) return;
+  const delay = app.diceAnimating ? Math.max(minDelay, 2150) : minDelay;
   app.botTimer = setTimeout(() => {
     dispatchAction(botAct.playerId, botAct.action);
-  }, 650);
+  }, delay);
 }
 
 // ==================== CONTROLES DEL JUEGO ====================
@@ -882,18 +885,28 @@ function renderGame() {
   $('turn-banner').textContent = s.phase === 'game_over'
     ? `🏆 Ganó ${getPlayer(s, s.winnerId)?.name || ''}`
     : `Turno ${s.turnNumber} · ${active.name}${mine ? ' (Tú)' : ''}`;
-  $('die-white').textContent = s.dice.white ?? '-';
-  $('die-red').textContent = s.dice.red ?? '-';
-  $('die-event').classList.toggle('hidden', !s.config.ck);
-  $('die-event').textContent = s.dice.event ? s.dice.event.icon : '-';
-
   // Disparar animación central de dados si hubo una nueva tirada
+  let startedRollAnim = false;
   if (s.dice.white !== null && s.dice.red !== null) {
     const sig = `${s.turnNumber}-${s.activePlayerIndex}-${s.dice.white}-${s.dice.red}-${s.dice.event?.id || ''}`;
     if (sig !== app.lastDiceSignature) {
       app.lastDiceSignature = sig;
+      startedRollAnim = true;
       showDiceRollOverlay(active, s.dice, s.config.ck);
     }
+  }
+
+  // Mientras los dados siguen girando, no spoilear el resultado en el HUD superior
+  if (app.diceAnimating) {
+    $('die-white').textContent = '?';
+    $('die-red').textContent = '?';
+    $('die-event').classList.toggle('hidden', !s.config.ck);
+    $('die-event').textContent = '🎲';
+  } else {
+    $('die-white').textContent = s.dice.white ?? '-';
+    $('die-red').textContent = s.dice.red ?? '-';
+    $('die-event').classList.toggle('hidden', !s.config.ck);
+    $('die-event').textContent = s.dice.event ? s.dice.event.icon : '-';
   }
 
   // Panel de jugadores
@@ -1014,8 +1027,10 @@ function renderGame() {
   // Tablero
   renderBoardOnly();
 
-  // Modales automáticos pendientes (descarte, oro, oferta de comercio, victoria)
-  checkPendingModals();
+  // Modales automáticos pendientes (esperar a que terminen de girar los dados)
+  if (!startedRollAnim && !app.diceAnimating) {
+    checkPendingModals();
+  }
 }
 
 function renderProgressCards(me) {
@@ -1259,6 +1274,8 @@ function showDiceRollOverlay(player, dice, hasCK) {
   de.classList.toggle('hidden', !hasCK);
 
   clearTimeout(app.diceOverlayTimer);
+  clearInterval(app.diceInterval);
+  app.diceAnimating = true;
   overlay.classList.remove('hidden');
   [dw, dr, de].forEach(d => {
     d.classList.remove('tumbling');
@@ -1270,26 +1287,36 @@ function showDiceRollOverlay(player, dice, hasCK) {
   const eventIcons = ['🏴‍☠️', '🪙', '🛡️', '📚'];
   let ticks = 0;
   res.textContent = '...';
-  const interval = setInterval(() => {
+  app.diceInterval = setInterval(() => {
     dw.textContent = String(1 + Math.floor(Math.random() * 6));
     dr.textContent = String(1 + Math.floor(Math.random() * 6));
     if (hasCK) de.textContent = eventIcons[ticks % eventIcons.length];
     ticks++;
-    if (ticks >= 6) {
-      clearInterval(interval);
+    if (ticks >= 7) {
+      clearInterval(app.diceInterval);
+      app.diceInterval = null;
+      app.diceAnimating = false;
       dw.textContent = String(dice.white);
       dr.textContent = String(dice.red);
       if (hasCK) de.textContent = dice.event ? dice.event.icon : '-';
+      // Actualizar ahora los dados pequeños del HUD superior
+      $('die-white').textContent = String(dice.white);
+      $('die-red').textContent = String(dice.red);
+      $('die-event').classList.toggle('hidden', !hasCK);
+      $('die-event').textContent = dice.event ? dice.event.icon : '-';
+
       const sum = dice.white + dice.red;
       const parts = [`Total: ${sum}`];
       if (sum === 7) parts.push('⚠️ ¡Ladrón!');
       if (hasCK && dice.event) parts.push(`${dice.event.icon} ${dice.event.label}`);
       res.textContent = parts.join('  ·  ');
+
       app.diceOverlayTimer = setTimeout(() => {
         overlay.classList.add('hidden');
-      }, 1750);
+        checkPendingModals();
+      }, 1550);
     }
-  }, 60);
+  }, 65);
 }
 
 function openTradeModal() {
