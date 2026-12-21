@@ -1,0 +1,294 @@
+import { TERRAIN_META, GOOD_META, HEX_SIZE, CK_TRACKS } from './constants.js';
+import { hexCorner, isLandTerrain } from './hex.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function el(tag, attrs = {}, parent = null) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== null && v !== undefined) node.setAttribute(k, String(v));
+  }
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
+
+export function computeBoardBounds(board) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const h of Object.values(board.hexMap)) {
+    minX = Math.min(minX, h.x - HEX_SIZE * 1.15);
+    maxX = Math.max(maxX, h.x + HEX_SIZE * 1.15);
+    minY = Math.min(minY, h.y - HEX_SIZE * 1.15);
+    maxY = Math.max(maxY, h.y + HEX_SIZE * 1.15);
+  }
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+/**
+ * Renderiza todo el tablero en el <svg>.
+ * @param {SVGSVGElement} svg
+ * @param {object} state
+ * @param {object} uiCtx - { mode, validVertices, validEdges, validHexes, selectedEdge, selectedVertex, onVertexClick, onEdgeClick, onHexClick, viewTransform }
+ */
+export function renderBoard(svg, state, uiCtx) {
+  svg.innerHTML = '';
+  const bounds = computeBoardBounds(state.board);
+  const { zoom = 1, panX = 0, panY = 0 } = uiCtx.viewTransform || {};
+
+  const defs = el('defs', {}, svg);
+  const filter = el('filter', { id: 'shadow', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
+  el('feDropShadow', { dx: 0, dy: 2, stdDeviation: 2.2, 'flood-color': '#000', 'flood-opacity': 0.45 }, filter);
+
+  const root = el('g', {
+    transform: `translate(${panX}, ${panY}) scale(${zoom})`,
+  }, svg);
+
+  svg.setAttribute('viewBox', `${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`);
+
+  const playerMap = {};
+  for (const p of state.players) playerMap[p.id] = p;
+
+  const validHexSet = new Set(uiCtx.validHexes || []);
+  const validEdgeSet = new Set(uiCtx.validEdges || []);
+  const validVertexSet = new Set(uiCtx.validVertices || []);
+
+  // 1. Hexágonos
+  const hexLayer = el('g', { class: 'layer-hexes' }, root);
+  for (const h of Object.values(state.board.hexMap)) {
+    const t = TERRAIN_META[h.terrain] || TERRAIN_META.ocean;
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const c = hexCorner(h.x, h.y, i, HEX_SIZE - 1);
+      pts.push(`${c.x.toFixed(1)},${c.y.toFixed(1)}`);
+    }
+    const isClickable = validHexSet.has(h.id);
+    const poly = el('polygon', {
+      points: pts.join(' '),
+      fill: t.fill,
+      stroke: isClickable ? '#facc15' : t.stroke,
+      'stroke-width': isClickable ? 3.5 : (h.terrain === 'ocean' ? 1 : 2.2),
+      class: `hex-poly${isClickable ? ' hex-clickable' : ''}`,
+    }, hexLayer);
+
+    if (isClickable) {
+      poly.addEventListener('click', () => uiCtx.onHexClick?.(h.id));
+    }
+
+    // Decoración central
+    if (h.terrain === 'ocean') {
+      el('text', {
+        x: h.x, y: h.y + 4,
+        'text-anchor': 'middle',
+        fill: 'rgba(255,255,255,0.12)',
+        'font-size': 16,
+        'pointer-events': 'none',
+      }, hexLayer).textContent = '≈';
+    } else {
+      el('text', {
+        x: h.x, y: h.number ? h.y - 14 : h.y + 7,
+        'text-anchor': 'middle',
+        'font-size': h.number ? 20 : 24,
+        'pointer-events': 'none',
+      }, hexLayer).textContent = t.icon;
+    }
+
+    // Ficha numérica
+    if (h.number) {
+      const isHot = h.number === 6 || h.number === 8;
+      const gTok = el('g', { 'pointer-events': 'none', filter: 'url(#shadow)' }, hexLayer);
+      el('circle', { cx: h.x, cy: h.y + 10, r: 16, fill: '#f8f0dc', stroke: '#8c6d3f', 'stroke-width': 1.5 }, gTok);
+      el('text', {
+        x: h.x, y: h.y + 13,
+        'text-anchor': 'middle',
+        fill: isHot ? '#dc2626' : '#1e293b',
+        'font-size': 14,
+        'font-weight': 800,
+      }, gTok).textContent = String(h.number);
+
+      const dotCount = PIPS[h.number] || 0;
+      const spacing = 4.2;
+      const startX = h.x - ((dotCount - 1) * spacing) / 2;
+      for (let d = 0; d < dotCount; d++) {
+        el('circle', {
+          cx: startX + d * spacing,
+          cy: h.y + 20,
+          r: 1.35,
+          fill: isHot ? '#dc2626' : '#334155',
+        }, gTok);
+      }
+    }
+
+    // Ladrón o Pirata
+    if (state.robberHex === h.id) {
+      const gRob = el('g', { 'pointer-events': 'none', filter: 'url(#shadow)' }, hexLayer);
+      el('circle', { cx: h.x + 18, cy: h.y - 16, r: 13, fill: '#111827', stroke: '#facc15', 'stroke-width': 2 }, gRob);
+      el('text', { x: h.x + 18, y: h.y - 11, 'text-anchor': 'middle', 'font-size': 14 }, gRob).textContent = '🦹';
+    }
+    if (state.pirateHex === h.id) {
+      const gPir = el('g', { 'pointer-events': 'none', filter: 'url(#shadow)' }, hexLayer);
+      el('circle', { cx: h.x, cy: h.y, r: 14, fill: '#1f2937', stroke: '#ef4444', 'stroke-width': 2 }, gPir);
+      el('text', { x: h.x, y: h.y + 5, 'text-anchor': 'middle', 'font-size': 15 }, gPir).textContent = '🏴‍☠️';
+    }
+  }
+
+  // 2. Puertos
+  const portLayer = el('g', { class: 'layer-ports', 'pointer-events': 'none' }, root);
+  for (const [vid, portType] of Object.entries(state.ports || {})) {
+    const v = state.board.vertices[vid];
+    if (!v) continue;
+    // Desplazar badge ligeramente hacia el mar adyacente
+    const seaHexId = v.hexIds.find(hid => state.board.hexMap[hid]?.terrain === 'ocean');
+    let px = v.x, py = v.y;
+    if (seaHexId) {
+      const sh = state.board.hexMap[seaHexId];
+      px = v.x * 0.65 + sh.x * 0.35;
+      py = v.y * 0.65 + sh.y * 0.35;
+    }
+    el('line', { x1: v.x, y1: v.y, x2: px, y2: py, stroke: '#fde68a', 'stroke-width': 1.8, 'stroke-dasharray': '3,2' }, portLayer);
+    el('circle', { cx: px, cy: py, r: 11, fill: '#0f2940', stroke: '#fde68a', 'stroke-width': 1.5 }, portLayer);
+    const label = portType === 'any' ? '3:1' : GOOD_META[portType]?.icon || '2:1';
+    el('text', {
+      x: px, y: py + 3.5,
+      'text-anchor': 'middle',
+      fill: '#fef08a',
+      'font-size': portType === 'any' ? 8.5 : 11,
+      'font-weight': 800,
+    }, portLayer).textContent = label;
+  }
+
+  // 3. Aristas (Carreteras y Barcos)
+  const edgeLayer = el('g', { class: 'layer-edges' }, root);
+  for (const e of Object.values(state.board.edges)) {
+    const road = state.roads[e.id];
+    const ship = state.ships[e.id];
+    if (road) {
+      const p = playerMap[road.owner];
+      el('line', {
+        x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
+        stroke: '#000', 'stroke-width': 10.5, 'stroke-linecap': 'round', opacity: 0.45,
+      }, edgeLayer);
+      el('line', {
+        x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
+        stroke: p?.colorHex || '#fff', 'stroke-width': 7.5, 'stroke-linecap': 'round',
+      }, edgeLayer);
+    } else if (ship) {
+      const p = playerMap[ship.owner];
+      const mx = (e.x1 + e.x2) / 2;
+      const my = (e.y1 + e.y2) / 2;
+      const isSelected = uiCtx.selectedEdge === e.id;
+      const isClickable = validEdgeSet.has(e.id);
+      const line = el('line', {
+        x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
+        stroke: isSelected ? '#facc15' : (p?.colorHex || '#fff'),
+        'stroke-width': isSelected ? 7 : 5,
+        'stroke-dasharray': '7,4',
+        'stroke-linecap': 'round',
+        class: isClickable ? 'edge-slot' : '',
+      }, edgeLayer);
+      const badge = el('circle', {
+        cx: mx, cy: my, r: 8.5,
+        fill: p?.colorHex || '#fff',
+        stroke: isSelected ? '#facc15' : '#0f172a',
+        'stroke-width': isSelected ? 2.5 : 1.5,
+        style: isClickable ? 'cursor:pointer' : 'pointer-events:none',
+      }, edgeLayer);
+      el('text', {
+        x: mx, y: my + 3.5, 'text-anchor': 'middle', 'font-size': 9.5, 'pointer-events': 'none',
+      }, edgeLayer).textContent = '⛵';
+      if (isClickable) {
+        line.addEventListener('click', () => uiCtx.onEdgeClick?.(e.id));
+        badge.addEventListener('click', () => uiCtx.onEdgeClick?.(e.id));
+      }
+    }
+
+    // Slot clicable vacío
+    if (!road && !ship && validEdgeSet.has(e.id)) {
+      const hit = el('line', {
+        x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
+        stroke: '#facc15', 'stroke-width': 9, 'stroke-linecap': 'round',
+        class: 'edge-slot',
+      }, edgeLayer);
+      hit.addEventListener('click', () => uiCtx.onEdgeClick?.(e.id));
+    }
+  }
+
+  // 4. Vértices (Poblados, Ciudades, Murallas, Metrópolis y Caballeros)
+  const vertexLayer = el('g', { class: 'layer-vertices' }, root);
+  for (const v of Object.values(state.board.vertices)) {
+    const b = state.buildings[v.id];
+    const k = state.knights[v.id];
+    const isClickable = validVertexSet.has(v.id);
+
+    if (b) {
+      const p = playerMap[b.owner];
+      const gB = el('g', { filter: 'url(#shadow)', style: isClickable ? 'cursor:pointer' : '' }, vertexLayer);
+
+      // Muralla (anillo cuadrado/octagonal extra)
+      if (b.wall) {
+        el('rect', {
+          x: v.x - 14.5, y: v.y - 14.5, width: 29, height: 29, rx: 5,
+          fill: 'none', stroke: '#f8fafc', 'stroke-width': 2.8, 'stroke-dasharray': '5,2',
+        }, gB);
+      }
+
+      if (b.type === 'city') {
+        const path = `M${v.x - 11},${v.y + 10} L${v.x - 11},${v.y - 2} L${v.x - 4},${v.y - 2} L${v.x - 4},${v.y - 11} L${v.x + 11},${v.y - 11} L${v.x + 11},${v.y + 10} Z`;
+        el('path', {
+          d: path,
+          fill: p?.colorHex || '#fff',
+          stroke: isClickable ? '#facc15' : '#0f172a',
+          'stroke-width': isClickable ? 3 : 2,
+        }, gB);
+        if (b.metropolis) {
+          const mColor = CK_TRACKS[b.metropolis]?.color || '#facc15';
+          el('circle', { cx: v.x + 3, cy: v.y - 14, r: 6.5, fill: mColor, stroke: '#0f172a', 'stroke-width': 1.2 }, gB);
+          el('text', { x: v.x + 3, y: v.y - 11, 'text-anchor': 'middle', 'font-size': 8 }, gB).textContent = '👑';
+        }
+      } else {
+        const path = `M${v.x - 8.5},${v.y + 8} L${v.x - 8.5},${v.y - 1} L${v.x},${v.y - 9.5} L${v.x + 8.5},${v.y - 1} L${v.x + 8.5},${v.y + 8} Z`;
+        el('path', {
+          d: path,
+          fill: p?.colorHex || '#fff',
+          stroke: isClickable ? '#facc15' : '#0f172a',
+          'stroke-width': isClickable ? 3 : 1.8,
+        }, gB);
+      }
+
+      if (isClickable) {
+        gB.addEventListener('click', () => uiCtx.onVertexClick?.(v.id));
+      }
+    } else if (k) {
+      const p = playerMap[k.owner];
+      const isSelected = uiCtx.selectedVertex === v.id;
+      const gK = el('g', { filter: 'url(#shadow)', style: isClickable ? 'cursor:pointer' : '' }, vertexLayer);
+      el('circle', {
+        cx: v.x, cy: v.y, r: 12,
+        fill: p?.colorHex || '#fff',
+        stroke: isSelected ? '#facc15' : (k.active ? '#fde047' : '#0f172a'),
+        'stroke-width': (k.active || isSelected) ? 3.2 : 1.8,
+      }, gK);
+      el('text', {
+        x: v.x, y: v.y + 4,
+        'text-anchor': 'middle',
+        fill: p?.color === 'white' ? '#0f172a' : '#fff',
+        'font-size': 11,
+        'font-weight': 900,
+        'pointer-events': 'none',
+      }, gK).textContent = `⚔${k.level}`;
+
+      if (isClickable) {
+        gK.addEventListener('click', () => uiCtx.onVertexClick?.(v.id));
+      }
+    } else if (isClickable) {
+      const dot = el('circle', {
+        cx: v.x, cy: v.y, r: 9.5,
+        fill: '#facc15',
+        stroke: '#1e293b',
+        'stroke-width': 2,
+        class: 'vertex-slot',
+      }, vertexLayer);
+      dot.addEventListener('click', () => uiCtx.onVertexClick?.(v.id));
+    }
+  }
+}
