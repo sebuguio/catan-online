@@ -37,8 +37,29 @@ export function renderBoard(svg, state, uiCtx) {
   const { zoom = 1, panX = 0, panY = 0 } = uiCtx.viewTransform || {};
 
   const defs = el('defs', {}, svg);
-  const filter = el('filter', { id: 'shadow', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
-  el('feDropShadow', { dx: 0, dy: 2, stdDeviation: 2.2, 'flood-color': '#000', 'flood-opacity': 0.45 }, filter);
+  const filter = el('filter', { id: 'shadow', x: '-25%', y: '-25%', width: '150%', height: '150%' }, defs);
+  el('feDropShadow', { dx: 0, dy: 2.4, stdDeviation: 2.6, 'flood-color': '#000', 'flood-opacity': 0.5 }, filter);
+
+  const glowFilter = el('filter', { id: 'glow', x: '-40%', y: '-40%', width: '180%', height: '180%' }, defs);
+  el('feDropShadow', { dx: 0, dy: 0, stdDeviation: 3.5, 'flood-color': '#facc15', 'flood-opacity': 0.85 }, glowFilter);
+
+  // Gradientes pintados para cada terreno (aspecto más rico estilo juego de mesa premium)
+  const TERRAIN_GRADS = {
+    forest:    ['#3d8c65', '#1d4f38'],
+    hills:     ['#d06a45', '#8f3a1f'],
+    pasture:   ['#9ed639', '#5a8f14'],
+    fields:    ['#f7cb39', '#c2880e'],
+    mountains: ['#899bb0', '#425163'],
+    desert:    ['#e8cb92', '#b88f4c'],
+    gold:      ['#ffe066', '#c27803'],
+    ocean:     ['#24739e', '#0d3f5e'],
+    fog:       ['#4b5c70', '#243040'],
+  };
+  for (const [key, [c1, c2]] of Object.entries(TERRAIN_GRADS)) {
+    const grad = el('radialGradient', { id: `grad-${key}`, cx: '35%', cy: '30%', r: '80%' }, defs);
+    el('stop', { offset: '0%', 'stop-color': c1 }, grad);
+    el('stop', { offset: '100%', 'stop-color': c2 }, grad);
+  }
 
   const root = el('g', {
     transform: `translate(${panX}, ${panY}) scale(${zoom})`,
@@ -65,11 +86,28 @@ export function renderBoard(svg, state, uiCtx) {
     const isClickable = validHexSet.has(h.id);
     const poly = el('polygon', {
       points: pts.join(' '),
-      fill: t.fill,
-      stroke: isClickable ? '#facc15' : t.stroke,
-      'stroke-width': isClickable ? 3.5 : (h.terrain === 'ocean' ? 1 : 2.2),
+      fill: `url(#grad-${h.terrain})`,
+      stroke: isClickable ? '#facc15' : (h.terrain === 'ocean' ? 'rgba(186,230,253,0.16)' : '#f5e1b8'),
+      'stroke-width': isClickable ? 3.8 : (h.terrain === 'ocean' ? 1 : 2.1),
+      'stroke-linejoin': 'round',
       class: `hex-poly${isClickable ? ' hex-clickable' : ''}`,
     }, hexLayer);
+
+    // Bisel interior sutil en hexágonos de tierra para sensación de ficha de madera
+    if (isLandTerrain(h.terrain)) {
+      const innerPts = [];
+      for (let i = 0; i < 6; i++) {
+        const c = hexCorner(h.x, h.y, i, HEX_SIZE - 4.2);
+        innerPts.push(`${c.x.toFixed(1)},${c.y.toFixed(1)}`);
+      }
+      el('polygon', {
+        points: innerPts.join(' '),
+        fill: 'none',
+        stroke: 'rgba(255,248,220,0.22)',
+        'stroke-width': 1.2,
+        'pointer-events': 'none',
+      }, hexLayer);
+    }
 
     if (isClickable) {
       poly.addEventListener('click', () => uiCtx.onHexClick?.(h.id));
@@ -77,19 +115,29 @@ export function renderBoard(svg, state, uiCtx) {
 
     // Decoración central
     if (h.terrain === 'ocean') {
-      el('text', {
-        x: h.x, y: h.y + 4,
-        'text-anchor': 'middle',
-        fill: 'rgba(255,255,255,0.12)',
-        'font-size': 16,
+      el('path', {
+        d: `M${h.x - 12},${h.y - 2} Q${h.x - 6},${h.y - 7} ${h.x},${h.y - 2} T${h.x + 12},${h.y - 2}`,
+        fill: 'none',
+        stroke: 'rgba(224,242,254,0.16)',
+        'stroke-width': 1.6,
+        'stroke-linecap': 'round',
         'pointer-events': 'none',
-      }, hexLayer).textContent = '≈';
+      }, hexLayer);
+      el('path', {
+        d: `M${h.x - 9},${h.y + 8} Q${h.x - 4},${h.y + 4} ${h.x},${h.y + 8} T${h.x + 9},${h.y + 8}`,
+        fill: 'none',
+        stroke: 'rgba(224,242,254,0.11)',
+        'stroke-width': 1.4,
+        'stroke-linecap': 'round',
+        'pointer-events': 'none',
+      }, hexLayer);
     } else {
       el('text', {
-        x: h.x, y: h.number ? h.y - 14 : h.y + 7,
+        x: h.x, y: h.number ? h.y - 13 : h.y + 7,
         'text-anchor': 'middle',
-        'font-size': h.number ? 20 : 24,
+        'font-size': h.number ? 21 : 25,
         'pointer-events': 'none',
+        filter: 'url(#shadow)',
       }, hexLayer).textContent = t.icon;
     }
 
@@ -202,12 +250,19 @@ export function renderBoard(svg, state, uiCtx) {
       }
     }
 
-    // Slot clicable vacío
+    // Slot clicable vacío (con área táctil amplia para celular)
     if (!road && !ship && validEdgeSet.has(e.id)) {
-      const hit = el('line', {
+      el('line', {
         x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
         stroke: '#facc15', 'stroke-width': 9, 'stroke-linecap': 'round',
         class: 'edge-slot',
+        filter: 'url(#glow)',
+        'pointer-events': 'none',
+      }, edgeLayer);
+      const hit = el('line', {
+        x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
+        stroke: 'transparent', 'stroke-width': 24, 'stroke-linecap': 'round',
+        style: 'cursor:pointer',
       }, edgeLayer);
       hit.addEventListener('click', () => uiCtx.onEdgeClick?.(e.id));
     }
@@ -281,14 +336,22 @@ export function renderBoard(svg, state, uiCtx) {
         gK.addEventListener('click', () => uiCtx.onVertexClick?.(v.id));
       }
     } else if (isClickable) {
-      const dot = el('circle', {
+      el('circle', {
         cx: v.x, cy: v.y, r: 9.5,
         fill: '#facc15',
         stroke: '#1e293b',
         'stroke-width': 2,
         class: 'vertex-slot',
+        filter: 'url(#glow)',
+        'pointer-events': 'none',
       }, vertexLayer);
-      dot.addEventListener('click', () => uiCtx.onVertexClick?.(v.id));
+      // Área táctil invisible más grande para dedos en celular
+      const hitV = el('circle', {
+        cx: v.x, cy: v.y, r: 19,
+        fill: 'transparent',
+        style: 'cursor:pointer',
+      }, vertexLayer);
+      hitV.addEventListener('click', () => uiCtx.onVertexClick?.(v.id));
     }
   }
 }

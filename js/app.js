@@ -466,6 +466,9 @@ function enterGameScreen() {
   $('lobby-screen').classList.remove('active');
   $('game-screen').classList.add('active');
   app.viewTransform = { zoom: 1, panX: 0, panY: 0 };
+  if (window.innerWidth <= 780) {
+    $('side-drawer')?.classList.add('collapsed');
+  }
   renderGame();
   scheduleBotIfNeeded();
 }
@@ -575,15 +578,23 @@ function bindGameEvents() {
 function bindBoardPanZoom() {
   const stage = $('board-stage');
   let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  let pinchDist = null, pinchZoom = 1;
+
+  const getTouchDist = (t) => {
+    const dx = t[0].clientX - t[1].clientX;
+    const dy = t[0].clientY - t[1].clientY;
+    return Math.hypot(dx, dy);
+  };
 
   stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;
     if (e.target.closest('.edge-slot, .vertex-slot, .hex-clickable')) return;
     dragging = true;
     sx = e.clientX; sy = e.clientY;
     ox = app.viewTransform.panX; oy = app.viewTransform.panY;
   });
   window.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (!dragging || e.pointerType === 'touch') return;
     const scale = 0.85;
     app.viewTransform.panX = ox + (e.clientX - sx) * scale;
     app.viewTransform.panY = oy + (e.clientY - sy) * scale;
@@ -591,10 +602,44 @@ function bindBoardPanZoom() {
   });
   window.addEventListener('pointerup', () => { dragging = false; });
 
+  // Gestos táctiles para celular: 1 dedo arrastra, 2 dedos hacen pinch-to-zoom
+  stage.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      dragging = false;
+      pinchDist = getTouchDist(e.touches);
+      pinchZoom = app.viewTransform.zoom;
+    } else if (e.touches.length === 1) {
+      if (e.target.closest('.edge-slot, .vertex-slot, .hex-clickable')) return;
+      dragging = true;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      ox = app.viewTransform.panX; oy = app.viewTransform.panY;
+    }
+  }, { passive: true });
+
+  stage.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinchDist) {
+      e.preventDefault();
+      const d = getTouchDist(e.touches);
+      app.viewTransform.zoom = Math.max(0.55, Math.min(2.8, pinchZoom * (d / pinchDist)));
+      renderBoardOnly();
+    } else if (e.touches.length === 1 && dragging) {
+      e.preventDefault();
+      const scale = 1.05;
+      app.viewTransform.panX = ox + (e.touches[0].clientX - sx) * scale;
+      app.viewTransform.panY = oy + (e.touches[0].clientY - sy) * scale;
+      renderBoardOnly();
+    }
+  }, { passive: false });
+
+  stage.addEventListener('touchend', () => {
+    dragging = false;
+    pinchDist = null;
+  });
+
   stage.addEventListener('wheel', (e) => {
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.1 : 0.91;
-    app.viewTransform.zoom = Math.max(0.55, Math.min(2.4, app.viewTransform.zoom * factor));
+    app.viewTransform.zoom = Math.max(0.55, Math.min(2.8, app.viewTransform.zoom * factor));
     renderBoardOnly();
   }, { passive: false });
 }

@@ -1048,28 +1048,153 @@ input:focus, select:focus {
   cursor: pointer;
 }
 
-/* Responsive */
+/* Responsive Celular / Tablet */
+.board-stage {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 @media (max-width: 1024px) {
   .cu-drawer {
-    width: 220px;
+    width: 224px;
   }
 }
 
 @media (max-width: 780px) {
+  .top-hud {
+    height: auto;
+    min-height: 46px;
+    padding: 5px 8px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .hud-brand {
+    font-size: 13px;
+  }
+  .hud-badges {
+    display: none;
+  }
+  .turn-banner {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+  .die {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+  .hud-right {
+    gap: 4px;
+  }
+  .hud-right .btn-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+  #btn-zoom-in, #btn-zoom-out {
+    display: none;
+  }
+  .barbarian-track {
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+  .barb-label {
+    display: none;
+  }
+
   .cu-floating-players {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    width: auto;
     flex-direction: row;
-    max-width: calc(100% - 20px);
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    gap: 6px;
+  }
+  .cu-floating-players .player-card {
+    min-width: 132px;
+    padding: 5px 8px;
+    flex-shrink: 0;
+  }
+  .cu-floating-players .player-card.active-turn {
+    transform: none;
+  }
+  .cu-avatar {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
   }
   .cu-floating-tracks {
-    display: none !important;
+    bottom: 8px;
+    left: 8px;
+    width: 175px;
+    padding: 6px;
+    font-size: 10px;
   }
   .cu-drawer {
     position: absolute;
     right: 0;
-    top: 54px;
-    bottom: 84px;
-    z-index: 25;
+    top: 0;
+    bottom: 0;
+    width: min(82vw, 290px);
+    z-index: 30;
+    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.55);
+  }
+  .cu-drawer.collapsed {
+    width: 0;
+    box-shadow: none;
+  }
+
+  .cu-dock {
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    min-height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .hand-area {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 2px 2px;
+    gap: 6px;
+  }
+  .hand-group {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .res-card {
+    width: 42px;
+    height: 52px;
+    flex-shrink: 0;
+  }
+  .res-card-icon {
+    font-size: 18px;
+  }
+  .actions-area {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+    gap: 6px;
+  }
+  .btn-cu, .btn-cu-dice, .btn-cu-end {
+    min-width: 52px;
+    height: 48px;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .board-prompt {
+    top: 66px;
+    font-size: 11px;
+    padding: 5px 11px;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .modal-box {
+    max-height: 92vh;
   }
 }
 
