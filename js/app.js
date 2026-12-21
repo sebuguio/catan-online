@@ -724,10 +724,13 @@ function getInteractiveContext() {
     const vid = s.lastSetupVertex;
     const roads = getValidRoadEdges(s, me.id, vid);
     const ships = s.config.seafarers ? getValidShipEdges(s, me.id, vid) : [];
-    ctx.validEdges = [...new Set([...roads, ...ships])];
+    ctx.validEdges = s.config.seafarers
+      ? (app.setupEdgeKind === 'ship' ? ships : roads)
+      : roads;
     ctx.prompt = s.config.seafarers
-      ? 'Coloca una carretera (tierra) o barco (costa/mar)'
+      ? 'Elige tipo y coloca:'
       : 'Coloca tu carretera inicial';
+    ctx.showEdgeSwitch = s.config.seafarers && roads.length > 0 && ships.length > 0;
     return ctx;
   }
 
@@ -815,11 +818,7 @@ function handleEdgeClick(eid) {
   if (!me) return;
   if (s.phase === 'setup_road') {
     const e = s.board.edges[eid];
-    const kind = (s.config.seafarers && e.isOpenSea) ? 'ship' : (
-      (s.config.seafarers && e.isCoast)
-        ? (confirm('¿Colocar BARCO (Aceptar) o CARRETERA (Cancelar)?') ? 'ship' : 'road')
-        : 'road'
-    );
+    const kind = !s.config.seafarers ? 'road' : (e.isOpenSea ? 'ship' : (!e.canShip ? 'road' : app.setupEdgeKind));
     dispatchAction(me.id, { type: 'place_edge', edgeId: eid, kind });
   } else if (app.actionMode === 'build_road') {
     dispatchAction(me.id, { type: 'build_road', edgeId: eid });
@@ -864,9 +863,30 @@ function renderBoardOnly() {
   });
   const promptEl = $('board-prompt');
   if (ctx.prompt) {
-    promptEl.textContent = ctx.prompt;
+    if (ctx.showEdgeSwitch) {
+      promptEl.classList.add('interactive');
+      promptEl.innerHTML = `
+        <span>${escapeHtml(ctx.prompt)}</span>
+        <span class="edge-kind-switch">
+          <button type="button" class="edge-kind-btn${app.setupEdgeKind === 'road' ? ' active' : ''}" data-kind="road">🛤️ Camino</button>
+          <button type="button" class="edge-kind-btn${app.setupEdgeKind === 'ship' ? ' active' : ''}" data-kind="ship">⛵ Barco</button>
+        </span>
+      `;
+      promptEl.querySelectorAll('.edge-kind-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sound.click();
+          app.setupEdgeKind = btn.dataset.kind;
+          renderBoardOnly();
+        });
+      });
+    } else {
+      promptEl.classList.remove('interactive');
+      promptEl.textContent = ctx.prompt;
+    }
     promptEl.classList.remove('hidden');
   } else {
+    promptEl.classList.remove('interactive');
     promptEl.classList.add('hidden');
   }
 }

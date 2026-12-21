@@ -702,16 +702,54 @@ input:focus, select:focus {
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(9, 21, 35, 0.92);
-  border: 1px solid var(--gold);
+  background: linear-gradient(180deg, rgba(44, 27, 16, 0.95) 0%, rgba(24, 14, 9, 0.95) 100%);
+  border: 1.5px solid var(--gold);
   color: #fef08a;
   padding: 7px 16px;
   border-radius: 99px;
   font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
   pointer-events: none;
-  z-index: 5;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.board-prompt.interactive {
+  pointer-events: auto;
+}
+
+.edge-kind-switch {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  border-radius: 99px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.edge-kind-btn {
+  border: none;
+  background: transparent;
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+
+.edge-kind-btn:hover {
+  background: rgba(250, 204, 21, 0.16);
+}
+
+.edge-kind-btn.active {
+  background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+  color: #1c1008;
+  box-shadow: 0 2px 8px rgba(250, 204, 21, 0.45);
 }
 
 .toast-container {
