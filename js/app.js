@@ -1354,13 +1354,19 @@ function showDiceRollOverlay(player, dice, hasCK) {
   clearInterval(app.diceInterval);
   app.diceAnimating = true;
   overlay.classList.remove('hidden');
-  [dw, dr, de].forEach(d => {
-    d.classList.remove('tumbling');
-    void d.offsetWidth;
-    d.classList.add('tumbling');
-  });
 
-  // Efecto de giro rápido antes de mostrar el número real
+  const isMobile = window.innerWidth <= 780;
+  if (!isMobile) {
+    [dw, dr, de].forEach(d => {
+      d.classList.remove('tumbling');
+      void d.offsetWidth;
+      d.classList.add('tumbling');
+    });
+  }
+
+  // En celular usamos menos repintados para máxima fluidez
+  const maxTicks = isMobile ? 3 : 6;
+  const tickMs = isMobile ? 110 : 65;
   const eventIcons = ['🏴‍☠️', '🪙', '🛡️', '📚'];
   let ticks = 0;
   res.textContent = '...';
@@ -1369,7 +1375,7 @@ function showDiceRollOverlay(player, dice, hasCK) {
     dr.textContent = String(1 + Math.floor(Math.random() * 6));
     if (hasCK) de.textContent = eventIcons[ticks % eventIcons.length];
     ticks++;
-    if (ticks >= 7) {
+    if (ticks >= maxTicks) {
       clearInterval(app.diceInterval);
       app.diceInterval = null;
       app.diceAnimating = false;
@@ -1392,9 +1398,9 @@ function showDiceRollOverlay(player, dice, hasCK) {
         overlay.classList.add('hidden');
         checkPendingModals();
         scheduleBotIfNeeded(350);
-      }, 1550);
+      }, isMobile ? 1200 : 1550);
     }
-  }, 65);
+  }, tickMs);
 }
 
 function openTradeModal() {

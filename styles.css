@@ -946,17 +946,13 @@ input:focus, select:focus {
   align-items: center;
 }
 
-/* SVG interactive hints */
-.hex-poly {
-  transition: filter 0.15s;
-}
-
+/* SVG interactive hints (sin transición de filter costosa en GPU móvil) */
 .hex-clickable {
   cursor: pointer;
 }
 
 .hex-clickable:hover {
-  filter: brightness(1.22);
+  opacity: 0.92;
 }
 
 .edge-slot {
@@ -1206,14 +1202,10 @@ input:focus, select:focus {
   width: 256px;
   background: linear-gradient(180deg, rgba(38, 24, 15, 0.95) 0%, rgba(22, 13, 8, 0.96) 100%);
   border-left: 2px solid #9c7435;
-  transition: width 0.2s ease, opacity 0.2s ease;
 }
 
 .cu-drawer.collapsed {
-  width: 0;
-  border-left: none;
-  overflow: hidden;
-  opacity: 0;
+  display: none;
 }
 
 /* Bottom Catan Universe Dock */
@@ -1489,8 +1481,26 @@ input:focus, select:focus {
     -webkit-backdrop-filter: none !important;
   }
   .edge-slot,
-  .vertex-slot {
+  .vertex-slot,
+  .toast,
+  .die.rolling,
+  .big-die.tumbling,
+  .dice-overlay {
     animation: none !important;
+    transition: none !important;
+  }
+
+  .res-card,
+  .btn,
+  .btn-cu,
+  .btn-cu-dice,
+  .btn-cu-end,
+  .cu-floating-players .player-card {
+    transition: none !important;
+  }
+
+  .dice-overlay-card {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
   }
 
   /* Barra superior limpia en 2 filas compactas */
@@ -1637,9 +1647,7 @@ input:focus, select:focus {
     box-shadow: -8px 0 28px rgba(0, 0, 0, 0.6);
   }
   .cu-drawer.collapsed {
-    width: 0;
-    border-left: none;
-    box-shadow: none;
+    display: none;
   }
 
   /* Dock inferior amplio y muy legible para el pulgar */
@@ -1697,5 +1705,13 @@ input:focus, select:focus {
 
   .modal-box {
     max-height: 92dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
