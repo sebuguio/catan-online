@@ -132,13 +132,29 @@ export function renderBoard(svg, state, uiCtx) {
         }, hexLayer);
       }
     } else {
-      el('text', {
-        x: h.x, y: h.number ? h.y - 13 : h.y + 7,
-        'text-anchor': 'middle',
-        'font-size': h.number ? 21 : 25,
-        'pointer-events': 'none',
-        filter: useHeavyFilters ? 'url(#shadow)' : null,
-      }, hexLayer).textContent = t.icon;
+      // En móvil usamos un glifo/símbolo geométrico ligero en vez de emojis bitmap pesados dentro del SVG
+      if (isMobile) {
+        const yOff = h.number ? -14 : 2;
+        if (h.terrain === 'forest') {
+          el('polygon', { points: `${h.x},${h.y + yOff - 10} ${h.x - 9},${h.y + yOff + 5} ${h.x + 9},${h.y + yOff + 5}`, fill: '#14532d', stroke: '#86efac', 'stroke-width': 1.2, 'pointer-events': 'none' }, hexLayer);
+        } else if (h.terrain === 'mountains') {
+          el('polygon', { points: `${h.x - 10},${h.y + yOff + 6} ${h.x - 2},${h.y + yOff - 9} ${h.x + 6},${h.y + yOff + 6}`, fill: '#334155', stroke: '#cbd5e1', 'stroke-width': 1.2, 'pointer-events': 'none' }, hexLayer);
+        } else if (h.terrain === 'hills') {
+          el('rect', { x: h.x - 9, y: h.y + yOff - 5, width: 18, height: 10, rx: 2, fill: '#7c2d12', stroke: '#fdba74', 'stroke-width': 1.2, 'pointer-events': 'none' }, hexLayer);
+        } else if (h.terrain === 'gold') {
+          el('polygon', { points: `${h.x},${h.y + yOff - 9} ${h.x + 9},${h.y + yOff} ${h.x},${h.y + yOff + 9} ${h.x - 9},${h.y + yOff}`, fill: '#fef08a', stroke: '#92400e', 'stroke-width': 1.2, 'pointer-events': 'none' }, hexLayer);
+        } else if (h.terrain === 'fog') {
+          el('text', { x: h.x, y: h.y + 6, 'text-anchor': 'middle', fill: '#e2e8f0', 'font-size': 18, 'font-weight': 800, 'pointer-events': 'none' }, hexLayer).textContent = '?';
+        }
+      } else {
+        el('text', {
+          x: h.x, y: h.number ? h.y - 13 : h.y + 7,
+          'text-anchor': 'middle',
+          'font-size': h.number ? 21 : 25,
+          'pointer-events': 'none',
+          filter: useHeavyFilters ? 'url(#shadow)' : null,
+        }, hexLayer).textContent = t.icon;
+      }
     }
 
     // Ficha numérica

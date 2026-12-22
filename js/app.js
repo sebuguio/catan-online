@@ -45,6 +45,9 @@ const app = {
   diceOverlayTimer: null,
   diceInterval: null,
   diceAnimating: false,
+  lastLogLen: -1,
+  lastHandKey: '',
+  lastBoardKey: '',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -521,6 +524,9 @@ function updateResumeBanner() {
 }
 
 function enterGameScreen() {
+  app.lastBoardKey = '';
+  app.lastHandKey = '';
+  app.lastLogLen = -1;
   $('resume-game-banner')?.classList.add('hidden');
   $('lobby-screen').classList.remove('active');
   $('game-screen').classList.add('active');
@@ -892,18 +898,23 @@ function handleHexClick(hexId) {
 }
 
 // ==================== RENDER COMPLETO ====================
-function renderBoardOnly() {
+function renderBoardOnly(force = false) {
   if (!app.state) return;
   const ctx = getInteractiveContext();
-  const svg = $('board-svg');
-  renderBoard(svg, app.state, {
-    ...ctx,
-    viewTransform: app.viewTransform,
-    onVertexClick: handleVertexClick,
-    onEdgeClick: handleEdgeClick,
-    onHexClick: handleHexClick,
-  });
-  applyViewTransformFast();
+  const s = app.state;
+  const boardKey = `${s.log.length}|${ctx.validEdges.length}|${ctx.validVertices.length}|${ctx.validHexes.length}|${app.actionMode}|${app.selectedEdge}|${app.selectedVertex}|${app.setupEdgeKind}|${s.phase}|${s.activePlayerIndex}`;
+  if (force || boardKey !== app.lastBoardKey) {
+    app.lastBoardKey = boardKey;
+    const svg = $('board-svg');
+    renderBoard(svg, app.state, {
+      ...ctx,
+      viewTransform: app.viewTransform,
+      onVertexClick: handleVertexClick,
+      onEdgeClick: handleEdgeClick,
+      onHexClick: handleHexClick,
+    });
+    applyViewTransformFast();
+  }
   const promptEl = $('board-prompt');
   if (ctx.prompt) {
     if (ctx.showEdgeSwitch) {
@@ -1049,19 +1060,23 @@ function renderGame() {
   $('commodities-divider').classList.toggle('hidden', !s.config.ck);
   cHand.classList.toggle('hidden', !s.config.ck);
   if (me) {
-    const renderCard = (g, isComm) => {
-      const cnt = me.hand[g] || 0;
-      return `
-        <div class="res-card${isComm ? ' commodity' : ''}${cnt === 0 ? ' empty' : ''}" title="${GOOD_META[g].name}: ${cnt}">
-          <span class="res-card-count">${cnt}</span>
-          <span class="res-card-icon">${GOOD_META[g].icon}</span>
-          <span class="res-card-label">${GOOD_META[g].short}</span>
-        </div>
-      `;
-    };
-    rHand.innerHTML = RESOURCES.map(r => renderCard(r, false)).join('');
-    if (s.config.ck) {
-      cHand.innerHTML = COMMODITIES.map(c => renderCard(c, true)).join('');
+    const handKey = `${me.id}|${ALL_GOODS.map(g => me.hand[g] || 0).join(',')}`;
+    if (handKey !== app.lastHandKey) {
+      app.lastHandKey = handKey;
+      const renderCard = (g, isComm) => {
+        const cnt = me.hand[g] || 0;
+        return `
+          <div class="res-card${isComm ? ' commodity' : ''}${cnt === 0 ? ' empty' : ''}" title="${GOOD_META[g].name}: ${cnt}">
+            <span class="res-card-count">${cnt}</span>
+            <span class="res-card-icon">${GOOD_META[g].icon}</span>
+            <span class="res-card-label">${GOOD_META[g].short}</span>
+          </div>
+        `;
+      };
+      rHand.innerHTML = RESOURCES.map(r => renderCard(r, false)).join('');
+      if (s.config.ck) {
+        cHand.innerHTML = COMMODITIES.map(c => renderCard(c, true)).join('');
+      }
     }
   }
 
@@ -1093,10 +1108,13 @@ function renderGame() {
     b.classList.toggle('active', a === app.actionMode || (a === 'move_ship' && app.actionMode?.startsWith('move_ship')));
   });
 
-  // Registro
+  // Registro (solo reconstruir cuando llegan nuevas líneas)
   const logEl = $('game-log');
-  logEl.innerHTML = s.log.slice(-60).map(l => `<div class="log-entry ${l.kind}">${escapeHtml(l.text)}</div>`).join('');
-  logEl.scrollTop = logEl.scrollHeight;
+  if (s.log.length !== app.lastLogLen) {
+    app.lastLogLen = s.log.length;
+    logEl.innerHTML = s.log.slice(-45).map(l => `<div class="log-entry ${l.kind}">${escapeHtml(l.text)}</div>`).join('');
+    logEl.scrollTop = logEl.scrollHeight;
+  }
 
   // Cartas de progreso / desarrollo
   renderProgressCards(me);
